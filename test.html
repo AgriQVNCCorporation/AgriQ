@@ -31,7 +31,11 @@
             --glass: rgba(255, 255, 255, 0.8);
         }
 
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Plus Jakarta Sans', sans-serif; }
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+        }
         
         body { 
             background-color: var(--bg); 
@@ -48,8 +52,12 @@
         #app-loader {
             position: fixed; inset: 0; background: var(--bg); z-index: 9999;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.4s ease;
         }
-        #app-loader.fade-out { opacity: 0; visibility: hidden; pointer-events: none; transition: 0.6s; }
+        #app-loader.fade-out { 
+            opacity: 0; 
+            pointer-events: none !important; 
+        }
         
         #pause-overlay {
             position: fixed; inset: 0; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(15px);
@@ -71,7 +79,10 @@
             font-family: 'JetBrains Mono'; font-weight: 800; font-size: 14px;
         }
 
-        .profile-container { width: 42px; height: 42px; background: var(--primary); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; }
+        .profile-container { 
+            width: 42px; height: 42px; background: var(--primary); border-radius: 12px; 
+            display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; 
+        }
 
         main { 
             padding: 20px; 
@@ -79,7 +90,7 @@
             margin: 0 auto; 
             width: 100%; 
             flex: 1; 
-            padding-bottom: 200px;
+            padding-bottom: 220px; /* Safe space above fixed controls */
         }
 
         .marker-scroll { 
@@ -91,14 +102,17 @@
         .q-pill { 
             min-width: 42px; height: 42px; border-radius: 12px; background: #fff; border: 1.5px solid var(--border);
             display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--text-dim); flex-shrink: 0;
-            cursor: pointer; transition: 0.2s; font-size: 14px;
+            cursor: pointer; transition: 0.2s; font-size: 14px; user-select: none;
         }
         
         .q-pill.done { background: var(--success); border-color: var(--success); color: #fff; }
         .q-pill.marked { background: var(--warning); border-color: var(--warning); color: #fff; }
         .q-pill.active { border-color: var(--primary); color: var(--text-main); background: var(--primary-glow); border-width: 2px; }
 
-        .q-card { background: #fff; border-radius: 28px; padding: 26px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
+        .q-card { 
+            background: #fff; border-radius: 28px; padding: 26px; border: 1px solid var(--border); 
+            margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); 
+        }
         
         .q-number-label {
             font-size: 12px;
@@ -109,7 +123,6 @@
             display: block;
         }
 
-        /* NEW UI FOR EXAM BADGE & MATCH PAIRS */
         .exam-badge {
             float: right;
             background: var(--primary-glow);
@@ -119,7 +132,7 @@
             font-size: 11px;
             font-style: italic;
             font-weight: 800;
-            display: none; /* Hidden by default */
+            display: none;
         }
 
         #q-display {
@@ -127,7 +140,7 @@
             font-weight: 700; 
             line-height: 1.6; 
             color: var(--text-main);
-            white-space: pre-wrap; /* Forces \n to render as actual line breaks */
+            white-space: pre-wrap;
         }
 
         .match-grid {
@@ -165,9 +178,19 @@
         .opt-box { 
             background: #fff; border: 1.5px solid var(--border); padding: 18px; 
             border-radius: 20px; margin-bottom: 12px; font-weight: 700; cursor: pointer; color: var(--text-main);
-            transition: 0.2s; font-size: 14px; line-height: 1.4;
+            transition: all 0.15s ease; font-size: 14px; line-height: 1.4;
+            user-select: none;
+            touch-action: manipulation;
         }
-        .opt-box.selected { border-color: var(--success); background: var(--success); color: #fff; box-shadow: 0 8px 20px var(--success-glow); }
+        .opt-box:active {
+            transform: scale(0.98);
+        }
+        .opt-box.selected { 
+            border-color: var(--success); 
+            background: var(--success); 
+            color: #fff; 
+            box-shadow: 0 8px 20px var(--success-glow); 
+        }
 
         .controls {
             position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); 
@@ -178,10 +201,21 @@
         }
 
         .btn-row { display: flex; gap: 10px; }
-        .btn-primary { flex: 1.5; padding: 16px; border-radius: 18px; border: none; background: var(--primary); color: #fff; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;}
-        .btn-sec { flex: 1; padding: 16px; border-radius: 18px; background: #fff; color: var(--text-main); border: 1.5px solid var(--border); font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;}
+        .btn-primary { 
+            flex: 1.5; padding: 16px; border-radius: 18px; border: none; background: var(--primary); 
+            color: #fff; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; 
+            gap: 8px; transition: 0.2s; touch-action: manipulation;
+        }
+        .btn-sec { 
+            flex: 1; padding: 16px; border-radius: 18px; background: #fff; color: var(--text-main); 
+            border: 1.5px solid var(--border); font-weight: 800; cursor: pointer; display: flex; 
+            align-items: center; justify-content: center; gap: 8px; transition: 0.2s; touch-action: manipulation;
+        }
 
-        #custom-modal { position: fixed; inset: 0; background: rgba(0, 45, 77, 0.3); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 24px; backdrop-filter: blur(8px); }
+        #custom-modal { 
+            position: fixed; inset: 0; background: rgba(0, 45, 77, 0.3); display: none; 
+            align-items: center; justify-content: center; z-index: 10000; padding: 24px; backdrop-filter: blur(8px); 
+        }
         .modal-content { background: #fff; width: 100%; max-width: 350px; border-radius: 28px; padding: 30px; text-align: center; }
         .hidden { display: none !important; }
     </style>
@@ -288,56 +322,75 @@
         
         const retakeParam = params.get('retake');
         const isRetake = retakeParam === 'true' || retakeParam === 'half';
-        const isHalfXP = retakeParam === 'half';
         
         let isSubmitting = false;
         let isPaused = false;
 
-        function saveProgress() {
-            if (isReviewMode || isSubmitting) return;
-            const progress = {
-                questions, 
-                userChoices,
-                markedQuestions,
-                currentIdx,
-                totalSecondsRemaining,
-                isPaused,
-                isRandomMode
-            };
-            localStorage.setItem(`test_progress_${activeSessionId}`, JSON.stringify(progress));
-        }
-
-        function clearProgress() {
-            localStorage.removeItem(`test_progress_${activeSessionId}`);
-        }
-
-        function handleBackgroundChange() {
-            if (!isSubmitting && !isPaused && !isReviewMode) {
-                togglePause();
-                saveProgress();
+        function safeIcons() {
+            if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                try { lucide.createIcons(); } catch(e) {}
             }
         }
 
+        function dismissLoader() {
+            const loader = document.getElementById('app-loader');
+            if (!loader) return;
+            loader.classList.add('fade-out');
+            setTimeout(() => {
+                loader.style.display = 'none';
+            }, 400);
+        }
+
+        function toSafeArray(val) {
+            if (!val) return [];
+            if (Array.isArray(val)) return val;
+            return Object.values(val);
+        }
+
+        function saveProgress() {
+            if (isReviewMode || isSubmitting) return;
+            try {
+                const progress = {
+                    questions, 
+                    userChoices,
+                    markedQuestions,
+                    currentIdx,
+                    totalSecondsRemaining,
+                    isPaused,
+                    isRandomMode
+                };
+                localStorage.setItem(`test_progress_${activeSessionId}`, JSON.stringify(progress));
+            } catch(e) {
+                console.warn("Storage quota exceeded or disabled:", e);
+            }
+        }
+
+        function clearProgress() {
+            try {
+                localStorage.removeItem(`test_progress_${activeSessionId}`);
+            } catch(e) {}
+        }
+
+        // Visibility pause handling (only on genuine background change, ignoring random touch blurs)
         document.addEventListener("visibilitychange", () => {
-            if (document.hidden) handleBackgroundChange();
+            if (document.hidden && !isSubmitting && !isPaused && !isReviewMode) {
+                togglePause();
+                saveProgress();
+            }
         });
-        window.addEventListener("blur", handleBackgroundChange);
-        window.addEventListener("pagehide", handleBackgroundChange);
 
         if (isRetake && !isReviewMode) {
             document.getElementById('retake-badge').style.display = 'inline-block';
         }
 
         window.history.pushState({ page: 'test' }, null, window.location.href);
-        window.addEventListener('popstate', function(event) {
+        window.addEventListener('popstate', function() {
             if (!isSubmitting && !isReviewMode) {
                 saveProgress(); 
                 let returnUrl = 'folder_view.html';
                 if (folderKey) {
                     returnUrl += `?folder=${folderKey}`;
-                    if (dbVersion === '2') {
-                        returnUrl += `&v=2`;
-                    }
+                    if (dbVersion === '2') returnUrl += `&v=2`;
                 }
                 window.location.replace(returnUrl);
             } else if (isReviewMode) {
@@ -350,8 +403,8 @@
             db.ref(`students/${user.uid}`).once('value', snap => {
                 const userData = snap.val();
                 if (userData) {
-                    if(!isReviewMode) document.getElementById('user-display-name').innerText = userData.name.toUpperCase();
-                    document.getElementById('user-initial').innerText = userData.name[0];
+                    if(!isReviewMode) document.getElementById('user-display-name').innerText = (userData.name || 'STUDENT').toUpperCase();
+                    document.getElementById('user-initial').innerText = (userData.name || 'U')[0].toUpperCase();
                 }
             });
 
@@ -363,21 +416,23 @@
         });
 
         function setupReviewMode(index) {
-            document.getElementById('app-loader').classList.add('fade-out');
+            dismissLoader();
             
-            const currentAttemptId = localStorage.getItem('current_analysis_attempt_id');
-            const storedData = currentAttemptId 
-                ? localStorage.getItem(`agriq_result_${currentAttemptId}`) 
-                : localStorage.getItem('agriq_last_result');
-                
-            const data = storedData ? JSON.parse(storedData) : null;
+            let data = null;
+            try {
+                const currentAttemptId = localStorage.getItem('current_analysis_attempt_id');
+                const storedData = currentAttemptId 
+                    ? localStorage.getItem(`agriq_result_${currentAttemptId}`) 
+                    : localStorage.getItem('agriq_last_result');
+                data = storedData ? JSON.parse(storedData) : null;
+            } catch(e) {}
             
             if (!data || !data.details || !data.details[index]) {
                 return window.location.href = 'analysis.html';
             }
 
             const qData = data.details[index];
-            const opts = qData.options || [];
+            const opts = toSafeArray(qData.options);
 
             document.getElementById('bottom-controls').style.display = 'none';
             document.getElementById('marker-grid').style.display = 'none';
@@ -395,11 +450,11 @@
 
             document.getElementById('q-number').innerHTML = `QUESTION <span style="color:var(--text-main);">${index + 1}</span>`;
             
-            // Build Review Question View
             let qHTML = qData.question;
-            if (qData.pairs && qData.pairs.length > 0) {
+            const pairs = toSafeArray(qData.pairs);
+            if (pairs.length > 0) {
                 let leftCol = '', rightCol = '';
-                qData.pairs.forEach(pair => {
+                pairs.forEach(pair => {
                     leftCol += `<div>${pair.left}</div>`;
                     rightCol += `<div>${pair.right}</div>`;
                 });
@@ -428,8 +483,7 @@
                         div.style.background = 'var(--success-glow)';
                         div.style.color = 'var(--success)';
                         div.innerHTML += ' <i data-lucide="check-circle" size="18" style="float:right;"></i>';
-                    } 
-                    else if (opt === qData.user && qData.user !== qData.actual) {
+                    } else if (opt === qData.user && qData.user !== qData.actual) {
                         div.style.borderColor = 'var(--danger)';
                         div.style.background = 'rgba(239, 68, 68, 0.05)';
                         div.style.color = 'var(--danger)';
@@ -447,7 +501,7 @@
             backBtn.onclick = () => window.location.href = 'analysis.html';
             document.getElementById('main-content').appendChild(backBtn);
             
-            lucide.createIcons();
+            safeIcons();
         }
 
         async function loadQuestions() {
@@ -485,13 +539,12 @@
                 }
 
                 const snap = await db.ref(dbPath).once('value');
-                
                 if (snap.exists()) {
                     const data = snap.val();
                     if (data.current_session_id) {
                         activeSessionId = dbVersion === '2' ? data.current_session_id + '_v2' : data.current_session_id;
                     }
-                    const rawQuestions = data.questions?.data || data.questions || [];
+                    const rawQuestions = toSafeArray(data.questions?.data || data.questions);
                     if (data.config && data.config.timeLimit) {
                         totalSecondsRemaining = parseInt(data.config.timeLimit, 10);
                     }
@@ -506,49 +559,44 @@
         }
 
         function shuffleArray(array) {
-            let currentIndex = array.length, randomIndex;
-            while (currentIndex !== 0) {
-                randomIndex = Math.floor(Math.random() * currentIndex);
-                currentIndex--;
-                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
             }
-            return array;
+            return arr;
         }
 
         function setupQuestions(dataArray) {
-            if (!dataArray || dataArray.length === 0) {
+            const list = toSafeArray(dataArray);
+            if (!list || list.length === 0) {
                 return showModal("EMPTY TEST", "There are no questions in this module.", "alert", () => window.location.href='courses.html');
             }
 
-            const savedProgress = localStorage.getItem(`test_progress_${activeSessionId}`);
             let restoredQuestions = null;
-
-            if (savedProgress) {
-                try {
+            try {
+                const savedProgress = localStorage.getItem(`test_progress_${activeSessionId}`);
+                if (savedProgress) {
                     const parsed = JSON.parse(savedProgress);
                     userChoices = parsed.userChoices || {};
                     markedQuestions = parsed.markedQuestions || {};
                     currentIdx = parsed.currentIdx || 0;
-                    if (parsed.totalSecondsRemaining && parsed.totalSecondsRemaining > 0) {
+                    if (parsed.totalSecondsRemaining > 0) {
                         totalSecondsRemaining = parsed.totalSecondsRemaining;
                     }
                     if (parsed.questions && parsed.questions.length > 0) {
                         restoredQuestions = parsed.questions; 
                     }
-                } catch(e) {
-                    console.error("Could not restore saved progress.");
                 }
-            }
+            } catch(e) {}
 
             if (restoredQuestions) {
                 questions = restoredQuestions;
             } else {
-                const processedQuestions = isRandomMode ? shuffleArray([...dataArray]) : [...dataArray];
-
-                questions = processedQuestions.map(q => {
-                    const opts = q.options || [];
-                    const finalOptions = isRandomMode ? shuffleArray([...opts]) : [...opts];
-                    
+                const processed = isRandomMode ? shuffleArray(list) : list;
+                questions = processed.map(q => {
+                    const rawOpts = toSafeArray(q.options);
+                    const finalOptions = isRandomMode ? shuffleArray(rawOpts) : rawOpts;
                     return {
                         ...q,
                         displayQ: q.question || q.q,
@@ -559,7 +607,7 @@
             }
 
             initUI();
-            document.getElementById('app-loader').classList.add('fade-out');
+            dismissLoader();
             startGlobalTimer();
         }
 
@@ -573,66 +621,46 @@
                 p.className = 'q-pill';
                 p.id = `mark-${i}`;
                 p.innerText = i + 1;
-                p.onclick = () => { currentIdx = i; showQ(); };
+                p.onclick = () => { 
+                    currentIdx = i; 
+                    renderQuestion(); 
+                    scrollToActivePill();
+                };
                 grid.appendChild(p);
             });
-            showQ();
+            renderQuestion();
+            scrollToActivePill();
+        }
+
+        function scrollToActivePill() {
+            const el = document.getElementById(`mark-${currentIdx}`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
         }
 
         function toggleMark() {
             markedQuestions[currentIdx] = !markedQuestions[currentIdx];
-            saveProgress();
-            showQ();
-        }
-
-        function togglePause() {
-            if (isReviewMode) return;
-            isPaused = !isPaused;
-            const overlay = document.getElementById('pause-overlay');
-            if (isPaused) {
-                overlay.style.display = 'flex';
-            } else {
-                overlay.style.display = 'none';
-            }
+            updatePillsState();
+            updateMarkButtonUI();
             saveProgress();
         }
 
-        // --- NEW UPDATED QUESTION RENDER FUNCTION --- //
-        function showQ() {
-            const q = questions[currentIdx];
-            
-            document.getElementById('q-current-count').innerText = currentIdx + 1;
-            
-            // EXAM BADGE LOGIC
-            const examBadge = document.getElementById('exam-badge');
-            if (q.exam) {
-                examBadge.innerText = q.exam;
-                examBadge.style.display = 'inline-block';
+        function updateMarkButtonUI() {
+            const markBtn = document.getElementById('mark-btn');
+            if (markedQuestions[currentIdx]) {
+                markBtn.style.background = 'var(--warning)';
+                markBtn.style.color = '#fff';
+                markBtn.innerHTML = 'MARKED <i data-lucide="bookmark-check" size="18"></i>';
             } else {
-                examBadge.style.display = 'none';
+                markBtn.style.background = '#fff';
+                markBtn.style.color = 'var(--warning)';
+                markBtn.innerHTML = 'MARK <i data-lucide="bookmark" size="18"></i>';
             }
+            safeIcons();
+        }
 
-            // BUILD QUESTION HTML
-            let qHTML = `<span style="color: var(--primary); font-weight: 800;">Q.${currentIdx + 1}</span> ${q.displayQ}`;
-            
-            // ADD MATCH THE PAIRS GRID IF DATA EXISTS
-            if (q.pairs && q.pairs.length > 0) {
-                let leftCol = '';
-                let rightCol = '';
-                q.pairs.forEach(pair => {
-                    leftCol += `<div>${pair.left}</div>`;
-                    rightCol += `<div>${pair.right}</div>`;
-                });
-                qHTML += `
-                <div class="match-grid">
-                    <div class="match-col">${leftCol}</div>
-                    <div class="match-col">${rightCol}</div>
-                </div>`;
-            }
-            
-            document.getElementById('q-display').innerHTML = qHTML;
-            
-            // UPDATE TRACKER PILLS
+        function updatePillsState() {
             document.querySelectorAll('.q-pill').forEach((p, i) => {
                 p.classList.remove('active', 'done', 'marked');
                 if (markedQuestions[i]) {
@@ -644,40 +672,82 @@
                     p.classList.add('active');
                 }
             });
+        }
 
-            const markBtn = document.getElementById('mark-btn');
-            if (markedQuestions[currentIdx]) {
-                markBtn.style.background = 'var(--warning)';
-                markBtn.style.color = '#fff';
-                markBtn.innerHTML = 'MARKED <i data-lucide="bookmark-check" size="18"></i>';
+        function togglePause() {
+            if (isReviewMode) return;
+            isPaused = !isPaused;
+            const overlay = document.getElementById('pause-overlay');
+            overlay.style.display = isPaused ? 'flex' : 'none';
+            saveProgress();
+        }
+
+        // Lightweight selection handler that updates classes without re-rendering the whole page
+        function handleOptionClick(opt, clickedDiv) {
+            if (userChoices[currentIdx] === opt) {
+                userChoices[currentIdx] = null;
+                clickedDiv.classList.remove('selected');
             } else {
-                markBtn.style.background = '#fff';
-                markBtn.style.color = 'var(--warning)';
-                markBtn.innerHTML = 'MARK <i data-lucide="bookmark" size="18"></i>';
+                userChoices[currentIdx] = opt;
+                const siblings = document.querySelectorAll('#opts-display .opt-box');
+                siblings.forEach(el => el.classList.remove('selected'));
+                clickedDiv.classList.add('selected');
+            }
+            updatePillsState();
+            saveProgress();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            if (!q) return;
+            
+            document.getElementById('q-current-count').innerText = currentIdx + 1;
+            
+            const examBadge = document.getElementById('exam-badge');
+            if (q.exam) {
+                examBadge.innerText = q.exam;
+                examBadge.style.display = 'inline-block';
+            } else {
+                examBadge.style.display = 'none';
             }
 
-            // RENDER OPTIONS
+            let qHTML = `<span style="color: var(--primary); font-weight: 800;">Q.${currentIdx + 1}</span> ${q.displayQ}`;
+            
+            const pairs = toSafeArray(q.pairs);
+            if (pairs.length > 0) {
+                let leftCol = '', rightCol = '';
+                pairs.forEach(pair => {
+                    leftCol += `<div>${pair.left}</div>`;
+                    rightCol += `<div>${pair.right}</div>`;
+                });
+                qHTML += `
+                <div class="match-grid">
+                    <div class="match-col">${leftCol}</div>
+                    <div class="match-col">${rightCol}</div>
+                </div>`;
+            }
+            
+            document.getElementById('q-display').innerHTML = qHTML;
+            updatePillsState();
+            updateMarkButtonUI();
+
+            // Render options
             const optBox = document.getElementById('opts-display');
             optBox.innerHTML = '';
-            q.shuffledOpts.forEach(opt => {
+            
+            const opts = toSafeArray(q.shuffledOpts);
+            opts.forEach(opt => {
                 const div = document.createElement('div');
                 div.className = `opt-box ${userChoices[currentIdx] === opt ? 'selected' : ''}`;
                 div.innerText = opt;
-                
-                div.onclick = () => { 
-                    if (userChoices[currentIdx] === opt) {
-                        userChoices[currentIdx] = null; 
-                    } else {
-                        userChoices[currentIdx] = opt; 
-                    }
-                    saveProgress();
-                    showQ(); 
-                };
+                div.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleOptionClick(opt, div);
+                });
                 optBox.appendChild(div);
             });
             
-            document.getElementById(`mark-${currentIdx}`).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-            lucide.createIcons(); 
+            safeIcons();
         }
 
         function updateTimerUI() {
@@ -688,6 +758,7 @@
 
         function startGlobalTimer() {
             updateTimerUI(); 
+            if (timer) clearInterval(timer);
             timer = setInterval(() => {
                 if (isPaused) return; 
                 if (totalSecondsRemaining <= 0) { 
@@ -696,7 +767,7 @@
                 } else {
                     totalSecondsRemaining--;
                     updateTimerUI();
-                    if (totalSecondsRemaining % 5 === 0) saveProgress();
+                    if (totalSecondsRemaining % 10 === 0) saveProgress();
                 }
             }, 1000);
         }
@@ -706,7 +777,8 @@
             if (next >= 0 && next < questions.length) { 
                 currentIdx = next; 
                 saveProgress();
-                showQ(); 
+                renderQuestion(); 
+                scrollToActivePill();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
         }
@@ -720,7 +792,7 @@
         }
 
         async function processFinalResults() {
-            if(isSubmitting) return;
+            if (isSubmitting) return;
             isSubmitting = true;
             clearInterval(timer);
             clearProgress(); 
@@ -733,10 +805,10 @@
                 
                 return { 
                     question: q.displayQ, 
-                    pairs: q.pairs || [],
+                    pairs: toSafeArray(q.pairs),
                     user: userAns, 
                     actual: q.correct,
-                    options: q.shuffledOpts 
+                    options: toSafeArray(q.shuffledOpts) 
                 };
             });
 
@@ -774,10 +846,12 @@
                     timestamp: Date.now()
                 });
 
-                localStorage.setItem(`latest_attempt_${activeSessionId}`, attemptId);
-                localStorage.setItem(`agriq_result_${attemptId}`, JSON.stringify({ ...resultData, details }));
-                localStorage.setItem('current_analysis_attempt_id', attemptId);
-                localStorage.setItem('agriq_last_result', JSON.stringify({ ...resultData, details }));
+                try {
+                    localStorage.setItem(`latest_attempt_${activeSessionId}`, attemptId);
+                    localStorage.setItem(`agriq_result_${attemptId}`, JSON.stringify({ ...resultData, details }));
+                    localStorage.setItem('current_analysis_attempt_id', attemptId);
+                    localStorage.setItem('agriq_last_result', JSON.stringify({ ...resultData, details }));
+                } catch(e) {}
                 
                 window.location.replace('analysis.html');
             } catch (e) {
@@ -792,10 +866,10 @@
             m.style.display = 'flex';
             document.getElementById('modal-confirm-btn').onclick = () => { m.style.display='none'; if(onConfirm) onConfirm(); };
             document.getElementById('modal-cancel-btn').onclick = () => m.style.display='none';
-            if(type === 'alert') document.getElementById('modal-cancel-btn').classList.add('hidden');
+            if (type === 'alert') document.getElementById('modal-cancel-btn').classList.add('hidden');
         }
 
-        lucide.createIcons();
+        safeIcons();
     </script>
 </body>
 </html>
