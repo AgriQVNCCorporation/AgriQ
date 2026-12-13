@@ -23,7 +23,7 @@
             --text-main: #002d4d; --text-dim: #64748b; --border: #e2e8f0;
             --daily-color: #10b981; --coak-color: #8b5cf6; --warning: #f59e0b;
             --folder-color: #f43f5e; 
-            --monk-color: #ef4444; /* Fiery color for Monk Mode */
+            --monk-color: #ef4444;
             --transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
         
@@ -35,7 +35,7 @@
             padding-top: env(safe-area-inset-top);
             padding-bottom: calc(100px + env(safe-area-inset-bottom));
             overflow-x: hidden; min-height: 100vh;
-            overscroll-behavior-y: none; /* Prevents mobile pull-to-refresh interference */
+            overscroll-behavior-y: none;
         }
 
         /* --- PRELOADER --- */
@@ -64,7 +64,7 @@
         main { padding: 20px; max-width: 500px; margin: 0 auto; perspective: 1000px; }
 
         /* --- SEARCH BAR --- */
-        .search-wrapper { position: relative; margin-bottom: 25px; transform-style: preserve-3d; }
+        .search-wrapper { position: relative; margin-bottom: 20px; transform-style: preserve-3d; }
         .search-input {
             width: 100%; padding: 18px 20px 18px 55px; border-radius: 20px; border: 2px solid transparent; 
             background: var(--surface); box-shadow: 0 10px 25px rgba(0,0,0,0.03); 
@@ -75,13 +75,75 @@
         .search-icon { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--text-dim); transition: 0.3s; }
         .search-input:focus + .search-icon { color: var(--primary); }
 
-        /* --- 3D SQUARE GRID --- */
-        .section-title { font-weight: 900; font-size: 18px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+        /* --- SECTION HEADER & TOGGLE --- */
+        .section-title { font-weight: 900; font-size: 16px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+        .controls-bar { display: flex; align-items: center; gap: 10px; }
         
-        .course-grid {
-            display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; 
-            perspective: 1200px; 
+        .toggle-pill {
+            display: flex; align-items: center; gap: 8px; background: var(--surface);
+            padding: 6px 12px; border-radius: 50px; border: 1px solid var(--border);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03); cursor: pointer;
         }
+        .toggle-pill span { font-size: 11px; font-weight: 800; color: var(--text-main); }
+        .switch { position: relative; display: inline-block; width: 34px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1;
+            transition: .3s; border-radius: 20px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(14px); }
+
+        .icon-btn {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+            color: var(--text-main); cursor: pointer; transition: 0.2s;
+        }
+        .icon-btn:active { transform: scale(0.92); }
+
+        /* --- EMPTY STATE --- */
+        #empty-selection-box {
+            display: none; background: var(--surface); border-radius: 28px; padding: 35px 24px;
+            text-align: center; border: 2px dashed var(--border); margin-top: 10px;
+        }
+        #empty-selection-box h3 { font-size: 17px; font-weight: 900; margin: 12px 0 6px; }
+        #empty-selection-box p { font-size: 13px; color: var(--text-dim); font-weight: 600; margin-bottom: 20px; }
+        .btn-primary-pill {
+            background: var(--primary); color: white; border: none; padding: 14px 24px;
+            border-radius: 16px; font-weight: 800; font-size: 13px; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0, 132, 255, 0.25);
+        }
+
+        /* --- SELECTOR MODAL --- */
+        #selector-overlay {
+            position: fixed; inset: 0; background: rgba(0, 45, 77, 0.6); backdrop-filter: blur(8px);
+            display: none; align-items: center; justify-content: center; z-index: 2500; padding: 20px;
+        }
+        .selector-modal {
+            background: white; padding: 24px; border-radius: 30px; width: 100%; max-width: 400px;
+            max-height: 82vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            animation: fadeIn 0.25s ease;
+        }
+        .selector-list {
+            overflow-y: auto; margin: 15px 0; display: flex; flex-direction: column; gap: 10px;
+            padding-right: 4px;
+        }
+        .selector-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--border);
+            cursor: pointer; transition: 0.2s; background: #f8fafc;
+        }
+        .selector-item.checked { border-color: var(--primary); background: rgba(0, 132, 255, 0.06); }
+        .selector-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+        .selector-item-title { font-size: 13px; font-weight: 800; color: var(--text-main); }
+        .selector-item-type { font-size: 10px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; }
+
+        /* --- 3D SQUARE GRID --- */
+        .course-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; perspective: 1200px; }
 
         .course-card {
             background: var(--surface); border-radius: 28px; padding: 20px;
@@ -92,7 +154,6 @@
             transition: var(--transition);
             transform-style: preserve-3d; cursor: pointer; overflow: hidden;
         }
-
         .course-card::before {
             content: ''; position: absolute; inset: 0; background: radial-gradient(circle at top right, rgba(255,255,255,0.8), transparent);
             opacity: 0; transition: 0.4s; z-index: 1; pointer-events: none;
@@ -133,29 +194,22 @@
         .card-practice .icon-box { background: linear-gradient(135deg, #0084ff 0%, #00c6ff 100%); color: white; }
         .card-practice .badge { background: rgba(0, 132, 255, 0.1); color: var(--primary); border: 1px solid rgba(0, 132, 255, 0.2); }
 
-        /* Monk Mode Card Styling */
         .card-monk .icon-box { background: linear-gradient(135deg, #ef4444 0%, #f97316 100%); color: white; }
         .card-monk .badge { background: rgba(239, 68, 68, 0.1); color: var(--monk-color); border: 1px solid rgba(239, 68, 68, 0.2); }
 
-        /* Dynamic Folders (Nested Subjects) */
         .card-folder .icon-box { background: linear-gradient(135deg, #f43f5e 0%, #fb7185 100%); color: white; }
         .card-folder .badge { background: rgba(244, 63, 94, 0.1); color: var(--folder-color); border: 1px solid rgba(244, 63, 94, 0.2); }
 
-        /* Dynamic Free/Owned Card (Store Modules) */
         .card-dynamic-free .icon-box { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); color: white; }
         .card-dynamic-free .badge { background: rgba(245, 158, 11, 0.1); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.2); }
         
         .card-owned .icon-box { background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%); color: white; }
         .card-owned .badge { background: rgba(139, 92, 246, 0.1); color: var(--coak-color); border: 1px solid rgba(139, 92, 246, 0.2); }
 
-        /* Locked Card Styling */
         .card-locked { background: #f8fafc; border-color: transparent; }
         .card-locked .icon-box { background: #e2e8f0; color: var(--text-dim); box-shadow: inset 0 2px 5px rgba(0,0,0,0.05); }
         .card-locked .course-title { color: var(--text-dim); }
         .card-locked .badge { background: #e2e8f0; color: var(--text-dim); border: none; }
-        .card-locked:hover { transform: translateY(-3px) rotateX(3deg) rotateY(-3deg); border-color: var(--border); box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
-        .card-locked:hover .course-title { color: var(--text-dim); }
-        
         .lock-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.4); z-index: 5; border-radius: 28px; pointer-events: none; }
 
         /* Bottom Navigation */
@@ -168,7 +222,7 @@
         .nav-item { color: var(--text-dim); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; transition: var(--transition); flex: 1; }
         .nav-item.active { color: var(--primary); transform: translateY(-2px); }
 
-        /* Toast & Modals */
+        /* Toast */
         #toast { 
             position: fixed; top: calc(20px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
             background: #0f172a; color: white; padding: 14px 24px; border-radius: 50px;
@@ -186,6 +240,29 @@
         <div class="loader-spinner"></div>
     </div>
 
+    <!-- Course Selection Modal -->
+    <div id="selector-overlay">
+        <div class="selector-modal">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="font-weight:900; font-size:18px;">Select Your Courses</h3>
+                <button type="button" onclick="closeSelectorModal()" style="background:none; border:none; color:var(--text-dim); cursor:pointer;">
+                    <i data-lucide="x" size="22"></i>
+                </button>
+            </div>
+            <p style="font-size:12px; color:var(--text-dim); font-weight:600; margin-top:4px;">Only selected items will appear on your screen.</p>
+            
+            <div style="display:flex; gap:10px; margin-top:12px;">
+                <button type="button" onclick="toggleAllCheckboxes(true)" style="flex:1; padding:8px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:11px; font-weight:800; cursor:pointer;">Select All</button>
+                <button type="button" onclick="toggleAllCheckboxes(false)" style="flex:1; padding:8px; border-radius:10px; border:1px solid var(--border); background:#f8fafc; font-size:11px; font-weight:800; cursor:pointer;">Clear All</button>
+            </div>
+
+            <div class="selector-list" id="selector-list"></div>
+
+            <button type="button" onclick="saveCourseSelection()" class="btn-primary-pill" style="width:100%;">SAVE SELECTION</button>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
     <div id="checkout-overlay" style="position: fixed; inset: 0; background: rgba(0, 45, 77, 0.6); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 24px;">
         <div style="background: white; padding: 30px; border-radius: 32px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.2); animation: fadeIn 0.3s ease;">
             <div style="width: 60px; height: 60px; background: rgba(139, 92, 246, 0.1); color: var(--coak-color); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px;">
@@ -228,34 +305,58 @@
         </div>
 
         <div class="section-title">
-            <div style="display:flex; align-items:center; gap:8px;">
-                <i data-lucide="layers" size="20" color="var(--primary)"></i> Study Modules & Subjects
+            <div style="display:flex; align-items:center; gap:6px;">
+                <i data-lucide="layers" size="18" color="var(--primary)"></i> Courses
             </div>
-            <i data-lucide="refresh-cw" size="16" style="color:var(--text-dim); cursor:pointer;" onclick="forceRefreshData()" title="Force Sync from Cloud"></i>
+            <div class="controls-bar">
+                <!-- Toggle Button for Selected-Only Mode -->
+                <label class="toggle-pill" title="Show only selected courses">
+                    <span>My List</span>
+                    <div class="switch">
+                        <input type="checkbox" id="filter-toggle" onchange="handleFilterToggle(this.checked)">
+                        <span class="slider"></span>
+                    </div>
+                </label>
+                <!-- Edit Selection Button -->
+                <button type="button" class="icon-btn" onclick="openSelectorModal()" title="Choose Courses">
+                    <i data-lucide="sliders-horizontal" size="16"></i>
+                </button>
+                <!-- Refresh Button -->
+                <button type="button" class="icon-btn" onclick="forceRefreshData()" title="Force Sync from Cloud">
+                    <i data-lucide="refresh-cw" size="15"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Shown when My List is ON but nothing is selected yet -->
+        <div id="empty-selection-box">
+            <i data-lucide="list-checks" size="42" color="var(--primary)"></i>
+            <h3>Choose Your Courses</h3>
+            <p>Select the subjects or test series you want to see here so your screen stays clutter-free.</p>
+            <button type="button" class="btn-primary-pill" onclick="openSelectorModal()">Select Courses</button>
         </div>
 
         <div class="course-grid" id="grid-container">
-            <div class="course-card card-monk" onclick="startMonkMode()" data-title="MCAER Monk Mode">
+            <div class="course-card card-monk" onclick="startMonkMode()" data-id="static_monk" data-title="MCAER Unlimited Monk">
                 <i data-lucide="flame" size="100" class="bg-symbol"></i>
                 <div class="icon-box"><i data-lucide="flame" size="26"></i></div>
-                <div class="course-title">MCAER Unlimited Monk </div>
+                <div class="course-title">MCAER Unlimited Monk</div>
                 <div class="badge"><i data-lucide="infinity" size="10"></i> 200 Mix Qs</div>
             </div>
 
-            <div class="course-card card-daily" onclick="window.location.href='daily.html'" data-title="Daily Test Unlock">
+            <div class="course-card card-daily" onclick="window.location.href='daily.html'" data-id="static_daily" data-title="Daily Test">
                 <i data-lucide="zap" size="100" class="bg-symbol"></i>
                 <div class="icon-box"><i data-lucide="zap" size="26"></i></div>
                 <div class="course-title">Daily Test</div>
                 <div class="badge"><i data-lucide="unlock" size="10"></i> Unlocked</div>
             </div>
 
-            <div class="course-card card-practice" onclick="window.location.href='dashboard.html'" data-title="Daily Practice Unlock">
+            <div class="course-card card-practice" onclick="window.location.href='dashboard.html'" data-id="static_practice" data-title="Daily Practice">
                 <i data-lucide="target" size="100" class="bg-symbol"></i>
                 <div class="icon-box"><i data-lucide="target" size="26"></i></div>
                 <div class="course-title">Daily Practice</div>
                 <div class="badge"><i data-lucide="unlock" size="10"></i> Unlocked</div>
             </div>
-            
         </div>
 
         <div style="height: 40px;"></div> 
@@ -284,10 +385,19 @@
         let allStoreModules = [];
         let allNestedFolders = [];
 
-        // --- CACHE CONFIGURATION ---
-        const CACHE_TTL = 3600000; // 1 hour in milliseconds
+        // --- FILTER / LOCAL STORAGE STATE ---
+        const STORAGE_KEY_SELECTED = 'agriq_selected_courses';
+        const STORAGE_KEY_FILTER_ON = 'agriq_filter_enabled';
+
+        // Default to ON so everything doesn't show at once
+        let isFilterEnabled = localStorage.getItem(STORAGE_KEY_FILTER_ON) !== 'false';
+        let selectedCourseIds = JSON.parse(localStorage.getItem(STORAGE_KEY_SELECTED) || '[]');
+
+        const CACHE_TTL = 3600000;
 
         window.addEventListener('load', () => {
+            document.getElementById('filter-toggle').checked = isFilterEnabled;
+
             auth.onAuthStateChanged(user => {
                 if (user) {
                     initDataWithCache(user.uid);
@@ -325,7 +435,6 @@
                     }
                 }
             }
-
             fetchFromFirebaseAndCache(uid);
         }
 
@@ -353,18 +462,12 @@
                     foldersSnap.forEach(folderSnap => {
                         const folderKey = folderSnap.key;
                         const subtopicCount = folderSnap.numChildren();
-                        
                         let folderIcon = 'folder-tree';
                         folderSnap.forEach(subSnap => {
                             const data = subSnap.val();
                             if (data && data.config && data.config.icon) { folderIcon = data.config.icon; }
                         });
-
-                        allNestedFolders.push({
-                            key: folderKey,
-                            count: subtopicCount,
-                            icon: folderIcon
-                        });
+                        allNestedFolders.push({ key: folderKey, count: subtopicCount, icon: folderIcon });
                     });
                 }
 
@@ -394,13 +497,13 @@
             const grid = document.getElementById('grid-container');
             document.querySelectorAll('.dynamic-card').forEach(card => card.remove());
 
-            // 1. Normal Folders -> Link to folder_view.html
+            // 1. Normal Folders
             allNestedFolders.forEach(folder => {
                 const displayName = folder.key.charAt(0).toUpperCase() + folder.key.slice(1).replace(/_/g, ' ');
-
                 const card = document.createElement('div');
                 card.className = `course-card dynamic-card card-folder`;
-                card.setAttribute('data-title', folder.key);
+                card.setAttribute('data-id', `folder_${folder.key}`);
+                card.setAttribute('data-title', displayName);
                 card.id = `folder-${folder.key}`;
 
                 const h = Math.floor(Math.random() * 360);
@@ -424,16 +527,13 @@
                         <i data-lucide="layers" size="10"></i> ${folder.count} Topics
                     </div>
                 `;
-                
                 grid.appendChild(card);
                 attach3DEffect(card);
             });
 
-            // 2. Render Store Modules (SPLIT LOGIC: Purchased vs Free vs Locked)
+            // 2. Store Modules
             allStoreModules.forEach(data => {
                 const hasBought = myPurchases.includes(data.key);
-                
-                // BULLETPROOF CHECK: Case-insensitive 'locked' text OR price > 0 locks the card!
                 const isLocked = (!hasBought) && (
                     (data.accessType && data.accessType.toLowerCase() === 'locked') || 
                     (Number(data.price) > 0)
@@ -441,15 +541,12 @@
 
                 const card = document.createElement('div');
                 card.className = `course-card dynamic-card ${isLocked ? 'card-locked' : (hasBought ? 'card-owned' : 'card-dynamic-free')}`;
+                card.setAttribute('data-id', `mod_${data.key}`);
                 card.setAttribute('data-title', data.title);
                 card.id = `card-${data.key}`;
 
                 if (isLocked) {
-                    // LOCKED: Opens checkout overlay without page refresh
-                    card.onclick = (e) => {
-                        e.preventDefault(); 
-                        openCheckout(data.key, data.title, data.price);
-                    };
+                    card.onclick = (e) => { e.preventDefault(); openCheckout(data.key, data.title, data.price); };
                     card.innerHTML = `
                         <div class="lock-overlay"></div>
                         <i data-lucide="${data.icon || 'lock'}" size="100" class="bg-symbol"></i>
@@ -458,11 +555,7 @@
                         <div class="badge"><i data-lucide="lock" size="10"></i> ₹${data.price}</div>
                     `;
                 } else if (hasBought) {
-                    // PURCHASED MODULE: Links to co.html
-                    card.onclick = (e) => { 
-                        e.preventDefault();
-                        window.location.href = `co.html?mod=${data.key}`; 
-                    };
+                    card.onclick = (e) => { e.preventDefault(); window.location.href = `co.html?mod=${data.key}`; };
                     card.innerHTML = `
                         <i data-lucide="${data.icon || 'folder'}" size="100" class="bg-symbol"></i>
                         <div class="icon-box"><i data-lucide="${data.icon || 'folder'}" size="26"></i></div>
@@ -470,11 +563,7 @@
                         <div class="badge"><i data-lucide="check-circle" size="10"></i> OWNED</div>
                     `;
                 } else {
-                    // NORMAL / FREE MODULE: Links to folder_view.html
-                    card.onclick = (e) => { 
-                        e.preventDefault();
-                        window.location.href = `folder_view.html?mod=${data.key}`; 
-                    };
+                    card.onclick = (e) => { e.preventDefault(); window.location.href = `folder_view.html?mod=${data.key}`; };
                     card.innerHTML = `
                         <i data-lucide="${data.icon || 'folder'}" size="100" class="bg-symbol"></i>
                         <div class="icon-box"><i data-lucide="${data.icon || 'folder'}" size="26"></i></div>
@@ -487,15 +576,116 @@
             });
 
             lucide.createIcons();
+            applyVisibilityFilter();
+        }
+
+        // --- TOGGLE & SELECTION LOGIC ---
+        function handleFilterToggle(checked) {
+            isFilterEnabled = checked;
+            localStorage.setItem(STORAGE_KEY_FILTER_ON, checked ? 'true' : 'false');
+
+            if (isFilterEnabled && selectedCourseIds.length === 0) {
+                openSelectorModal();
+            }
+            applyVisibilityFilter();
+        }
+
+        function applyVisibilityFilter() {
+            const searchTerm = document.getElementById('course-search').value.toLowerCase().trim();
+            const cards = document.querySelectorAll('.course-card');
+            const emptyBox = document.getElementById('empty-selection-box');
+            const grid = document.getElementById('grid-container');
+
+            if (isFilterEnabled && selectedCourseIds.length === 0) {
+                grid.style.display = 'none';
+                emptyBox.style.display = 'block';
+                return;
+            }
+
+            grid.style.display = 'grid';
+            emptyBox.style.display = 'none';
+
+            cards.forEach(card => {
+                const id = card.getAttribute('data-id');
+                const title = (card.getAttribute('data-title') || '').toLowerCase();
+                
+                const matchesSelection = !isFilterEnabled || selectedCourseIds.includes(id);
+                const matchesSearch = !searchTerm || title.includes(searchTerm);
+
+                card.style.display = (matchesSelection && matchesSearch) ? 'flex' : 'none';
+            });
+        }
+
+        function openSelectorModal() {
+            const list = document.getElementById('selector-list');
+            list.innerHTML = '';
+
+            const allItems = [
+                { id: 'static_monk', title: 'MCAER Unlimited Monk', type: 'Special Mode' },
+                { id: 'static_daily', title: 'Daily Test', type: 'Daily' },
+                { id: 'static_practice', title: 'Daily Practice', type: 'Daily' },
+                ...allNestedFolders.map(f => ({
+                    id: `folder_${f.key}`,
+                    title: f.key.charAt(0).toUpperCase() + f.key.slice(1).replace(/_/g, ' '),
+                    type: `Subject (${f.count} Topics)`
+                })),
+                ...allStoreModules.map(m => ({
+                    id: `mod_${m.key}`,
+                    title: m.title,
+                    type: 'Module / Pack'
+                }))
+            ];
+
+            allItems.forEach(item => {
+                const isChecked = selectedCourseIds.includes(item.id);
+                const label = document.createElement('label');
+                label.className = `selector-item ${isChecked ? 'checked' : ''}`;
+                label.innerHTML = `
+                    <div>
+                        <div class="selector-item-title">${item.title}</div>
+                        <div class="selector-item-type">${item.type}</div>
+                    </div>
+                    <input type="checkbox" value="${item.id}" ${isChecked ? 'checked' : ''} onchange="this.closest('.selector-item').classList.toggle('checked', this.checked)">
+                `;
+                list.appendChild(label);
+            });
+
+            document.getElementById('selector-overlay').style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        function closeSelectorModal() {
+            document.getElementById('selector-overlay').style.display = 'none';
+        }
+
+        function toggleAllCheckboxes(state) {
+            document.querySelectorAll('#selector-list input[type="checkbox"]').forEach(cb => {
+                cb.checked = state;
+                cb.closest('.selector-item').classList.toggle('checked', state);
+            });
+        }
+
+        function saveCourseSelection() {
+            const checkedBoxes = document.querySelectorAll('#selector-list input[type="checkbox"]:checked');
+            selectedCourseIds = Array.from(checkedBoxes).map(cb => cb.value);
+
+            localStorage.setItem(STORAGE_KEY_SELECTED, JSON.stringify(selectedCourseIds));
+            
+            // Automatically turn My List ON when saving
+            isFilterEnabled = true;
+            localStorage.setItem(STORAGE_KEY_FILTER_ON, 'true');
+            document.getElementById('filter-toggle').checked = true;
+
+            closeSelectorModal();
+            applyVisibilityFilter();
+            showToast(`Saved ${selectedCourseIds.length} course(s) to My List!`);
         }
 
         // --- MONK MODE LOGIC ---
         function startMonkMode() {
             showToast("Igniting Monk Mode... Gathering questions!");
-            
             db.ref('nested_subjects').once('value').then(snap => {
                 let allQuestions = [];
-                
                 if (snap.exists()) {
                     snap.forEach(folderSnap => {
                         folderSnap.forEach(subSnap => {
@@ -507,25 +697,18 @@
                         });
                     });
                 }
-                
                 if (allQuestions.length === 0) {
                     showToast("No questions found across your folders!");
                     return;
                 }
-                
                 for (let i = allQuestions.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
                     [allQuestions[i], allQuestions[j]] = [allQuestions[j], allQuestions[i]];
                 }
-                
                 const monkQuestions = allQuestions.slice(0, 200);
                 localStorage.setItem('monkModeQuestions', JSON.stringify(monkQuestions));
                 showToast(`Monk Mode Ready! Loaded ${monkQuestions.length} Questions.`);
-                
-                setTimeout(() => {
-                    window.location.href = 'unlimitedtest.html?mod=monk';
-                }, 1000);
-                
+                setTimeout(() => { window.location.href = 'unlimitedtest.html?mod=monk'; }, 1000);
             }).catch(err => {
                 console.error("Monk Mode Error:", err);
                 showToast("Failed to initialize Monk Mode.");
@@ -536,7 +719,6 @@
             document.getElementById('checkout-title').innerText = moduleTitle;
             document.getElementById('checkout-price').innerText = "₹" + modulePrice;
             document.getElementById('checkout-overlay').style.display = 'flex';
-            
             document.getElementById('btn-pay').onclick = (e) => {
                 e.preventDefault();
                 processRealPayment(moduleKey, moduleTitle, modulePrice);
@@ -550,48 +732,39 @@
         function processRealPayment(moduleKey, moduleTitle, modulePrice) {
             const btn = document.getElementById('btn-pay');
             btn.innerHTML = `Processing...`;
-
             try {
                 var options = {
                     "key": "rzp_test_Sc8VUR3pXHh9Qp",
-                    "amount": Math.round(Number(modulePrice) * 100), // Clean conversion to integers (paise)
+                    "amount": Math.round(Number(modulePrice) * 100),
                     "currency": "INR",
                     "name": "AgriQ Pro",
                     "description": moduleTitle,
                     "handler": function (response) {
                         showToast("Payment Successful! Module Unlocked.");
-                        
                         const uid = auth.currentUser.uid;
                         if (!myPurchases.includes(moduleKey)) {
                             myPurchases.push(moduleKey);
                             localStorage.setItem(`agriq_purchases_${uid}`, JSON.stringify(myPurchases));
                         }
-                        
                         renderGrid();
                         closeCheckout();
-
                         db.ref(`students/${uid}/purchases/${moduleKey}`).set({
                             paymentId: response.razorpay_payment_id,
                             timestamp: Date.now()
-                        }).catch(error => {
-                            console.error("Database sync error:", error);
-                        });
+                        }).catch(error => console.error("Database sync error:", error));
                     },
                     "theme": { "color": "#8b5cf6" }
                 };
                 var rzp1 = new Razorpay(options);
-                
                 rzp1.on('payment.failed', function (response){
                     showToast("Payment Failed: " + response.error.description);
                     btn.innerText = "PAY NOW";
                 });
-                
                 rzp1.open();
             } catch(err) {
                 console.error("Razorpay Error:", err);
                 showToast("Gateway error. Check network connection.");
             }
-            
             setTimeout(() => { btn.innerText = "PAY NOW"; }, 2000);
         }
 
@@ -600,10 +773,8 @@
                 const rect = card.getBoundingClientRect();
                 const x = e.clientX - rect.left; 
                 const y = e.clientY - rect.top;  
-                const centerX = rect.width / 2;
-                const centerY = rect.height / 2;
-                const rotateX = ((y - centerY) / centerY) * -10;
-                const rotateY = ((x - centerX) / centerX) * 10;
+                const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -10;
+                const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 10;
                 card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
             });
             card.addEventListener('mouseleave', () => {
@@ -620,17 +791,7 @@
         }
         
         // --- SEARCH FUNCTIONALITY ---
-        document.getElementById('course-search').addEventListener('input', function(e) {
-            const searchTerm = e.target.value.toLowerCase().trim();
-            document.querySelectorAll('.course-card').forEach(card => {
-                const title = card.getAttribute('data-title') || '';
-                if (title.toLowerCase().includes(searchTerm)) {
-                    card.style.display = 'flex';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        });
+        document.getElementById('course-search').addEventListener('input', applyVisibilityFilter);
 
         lucide.createIcons();
     </script>
