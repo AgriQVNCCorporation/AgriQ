@@ -157,6 +157,7 @@
             <div id="card-mpsc" class="stat-card" style="grid-column: span 2; display: none; background: #fff;">
                 <span class="stat-val" id="mpsc-status" style="font-size:24px;">--</span>
                 <span class="stat-lbl">MPSC Pre-Exam Status</span>
+                <div id="mpsc-marking-info" style="font-size: 9px; font-weight: 700; color: var(--text-dim); margin-top: 6px; letter-spacing: 0.5px;">+1 CORRECT &bull; -0.25 NEGATIVE MARKING</div>
                 <div class="mpsc-graph-container">
                     <div style="font-size: 11px; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">Score vs Cut-off (45%)</div>
                     <div class="mpsc-track">
@@ -277,8 +278,20 @@
             const data = getResultData();
             if (!data) return; 
 
-            const displayScore = (data.isRetake && data.rawScore !== undefined) ? data.rawScore : data.score;
+            let cCount = 0, wCount = 0, sCount = 0;
+            if (Array.isArray(data.details)) {
+                data.details.forEach(item => {
+                    if (item.user === item.actual) cCount++;
+                    else if (item.user === "SKIPPED") sCount++;
+                    else wCount++;
+                });
+            }
+
             const totalQ = data.total || 1;
+            const rawDisplayScore = (data.isRetake && data.rawScore !== undefined) ? data.rawScore : data.score;
+            const mpscScore = Number((cCount * 1 - wCount * 0.25).toFixed(2));
+            
+            const displayScore = currentExamMode === 'MPSC' ? mpscScore : rawDisplayScore;
             const calculatedAccuracy = Math.round((displayScore / totalQ) * 100) || 0;
 
             document.getElementById('acc-val').innerText = `${calculatedAccuracy}%`;
@@ -304,15 +317,23 @@
                 mpscCard.style.display = 'block';
                 
                 const cutoffPercentage = 45; 
-                const isCleared = calculatedAccuracy >= cutoffPercentage;
+                const exactScorePct = (mpscScore / totalQ) * 100;
+                const isCleared = exactScorePct >= cutoffPercentage;
+                const negativeDeduction = Number((wCount * 0.25).toFixed(2));
                 
                 const statusEl = document.getElementById('mpsc-status');
                 statusEl.innerText = isCleared ? "CLEARED" : "NOT CLEARED";
                 statusEl.style.color = isCleared ? "var(--success)" : "var(--danger)";
                 mpscCard.style.borderColor = isCleared ? "var(--success)" : "var(--danger)";
+
+                const markingInfoEl = document.getElementById('mpsc-marking-info');
+                if (markingInfoEl) {
+                    markingInfoEl.innerHTML = `+1 CORRECT (${cCount}) &bull; -0.25 WRONG (${wCount} = -${negativeDeduction})`;
+                }
                 
                 const barFill = document.getElementById('mpsc-progress-fill');
-                barFill.style.width = `${calculatedAccuracy}%`;
+                const clampedWidth = Math.max(0, Math.min(100, exactScorePct));
+                barFill.style.width = `${clampedWidth}%`;
                 barFill.style.background = isCleared ? "var(--success)" : "var(--danger)";
             }
 
@@ -322,7 +343,6 @@
             else if (calculatedAccuracy >= 50) msg = "Good Job! 👍";
             document.getElementById('feedback-msg').innerText = msg;
 
-            let cCount = 0, wCount = 0, sCount = 0;
             const container = document.getElementById('review-container');
             container.innerHTML = ''; 
             
@@ -339,16 +359,12 @@
                     badgeText = "CORRECT";
                     badgeIcon = "check";
                     answerColor = "var(--success)";
-                    cCount++;
                 } else if (item.user === "SKIPPED") {
                     status = "skipped";
                     badgeClass = "skip";
                     badgeText = "SKIPPED";
                     badgeIcon = "minus";
                     answerColor = "var(--primary)";
-                    sCount++;
-                } else {
-                    wCount++;
                 }
 
                 const card = document.createElement('div');
@@ -519,8 +535,19 @@
 
         function generateCoverHTML(data, missedCount, themeColor, titleRight) {
             const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-            const displayScore = (data.isRetake && data.rawScore !== undefined) ? data.rawScore : data.score;
+            let cCount = 0, wCount = 0;
+            if (Array.isArray(data.details)) {
+                data.details.forEach(item => {
+                    if (item.user === item.actual) cCount++;
+                    else if (item.user !== "SKIPPED") wCount++;
+                });
+            }
+            const isMPSC = currentExamMode === 'MPSC';
+            const displayScore = isMPSC
+                ? Number((cCount * 1 - wCount * 0.25).toFixed(2))
+                : ((data.isRetake && data.rawScore !== undefined) ? data.rawScore : data.score);
             const acc = Math.round((displayScore / data.total) * 100);
+            const scoreLabel = isMPSC ? 'MPSC Net Score (+1/-0.25):' : 'Original Score:';
             const userText = document.getElementById('user-tag') ? document.getElementById('user-tag').innerText : "STUDENT";
 
             return `
@@ -535,7 +562,7 @@
                             <div>
                                 <div><span style="color:${themeColor}; font-weight:800;">Date:</span> ${date}</div>
                                 <div><span style="color:${themeColor}; font-weight:800;">Candidate:</span> ${userText}</div>
-                                <div><span style="color:${themeColor}; font-weight:800;">Original Score:</span> ${displayScore} / ${data.total} (${acc}%)</div>
+                                <div><span style="color:${themeColor}; font-weight:800;">${scoreLabel}</span> ${displayScore} / ${data.total} (${acc}%)</div>
                             </div>
                             <div style="text-align:right;">
                                 <div><span style="color:${themeColor}; font-weight:800;">Report Type:</span> Missed Questions</div>
