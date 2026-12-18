@@ -108,6 +108,7 @@
         .btn-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 40px; }
         .btn-action { padding: 20px; border-radius: 20px; border: none; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; font-size: 15px; }
         .btn-action.primary { background: var(--primary); color: #fff; box-shadow: 0 10px 25px var(--primary-glow); }
+        .btn-action.reattempt { background: var(--warning); color: #fff; box-shadow: 0 10px 25px rgba(245, 158, 11, 0.25); }
         .btn-action.outline { background: #fff; border: 1.5px solid var(--border); color: var(--text-main); }
         .btn-action:active { transform: scale(0.97); }
     </style>
@@ -211,6 +212,9 @@
         <div id="review-container"></div>
 
         <div class="btn-group">
+            <button id="btn-reattempt-missed" class="btn-action reattempt" style="display: none;" onclick="reattemptMissedQuestions()">
+                <i data-lucide="rotate-ccw" size="20"></i> REATTEMPT MISSED
+            </button>
             <button class="btn-action primary" onclick="generateFastPDF()">
                 <i data-lucide="download" size="20"></i> DOWNLOAD REPORT
             </button>
@@ -229,7 +233,6 @@
 
         let currentExamMode = 'MCAER'; // Default mode
 
-        // NEW: Helper function to get the correct result data based on the attempt ID
         function getResultData() {
             const attemptId = localStorage.getItem('current_analysis_attempt_id');
             if (attemptId) {
@@ -238,7 +241,6 @@
                     return JSON.parse(specificData);
                 }
             }
-            // Fallback to the legacy last_result if specific attempt is not found
             const legacyData = localStorage.getItem('agriq_last_result');
             return legacyData ? JSON.parse(legacyData) : null;
         }
@@ -274,7 +276,6 @@
         }
 
         function loadAnalysis() {
-            // NEW: Fetch data using the specific attempt ID helper
             const data = getResultData();
             if (!data) return; 
 
@@ -285,6 +286,18 @@
                     else if (item.user === "SKIPPED") sCount++;
                     else wCount++;
                 });
+            }
+
+            // Show or hide the Reattempt Missed Questions button
+            const reattemptBtn = document.getElementById('btn-reattempt-missed');
+            const missedCount = wCount + sCount;
+            if (reattemptBtn) {
+                if (missedCount > 0) {
+                    reattemptBtn.style.display = 'flex';
+                    reattemptBtn.innerHTML = `<i data-lucide="rotate-ccw" size="20"></i> REATTEMPT MISSED (${missedCount})`;
+                } else {
+                    reattemptBtn.style.display = 'none';
+                }
             }
 
             const totalQ = data.total || 1;
@@ -407,6 +420,38 @@
             setTimeout(() => document.getElementById('analysis-loader').classList.add('fade-out'), 400);
         }
 
+        function reattemptMissedQuestions() {
+            const data = getResultData();
+            if (!data || !Array.isArray(data.details)) {
+                alert("No test data found to reattempt.");
+                return;
+            }
+
+            const missedQs = data.details.filter(item => item.user !== item.actual);
+            if (missedQs.length === 0) {
+                alert("Perfect score! No missed questions to reattempt.");
+                return;
+            }
+
+            const reattemptPayload = {
+                mode: 'reattempt',
+                sourceTestId: data.testId || data.id || null,
+                sourceTitle: data.testName || data.title || 'Missed Questions',
+                createdAt: Date.now(),
+                questions: missedQs.map(item => ({
+                    question: item.question,
+                    options: Array.isArray(item.options) ? item.options : [],
+                    answer: item.actual,
+                    actual: item.actual,
+                    originalUserAnswer: item.user
+                }))
+            };
+
+            // Save in a separate key so it never overwrites the original test
+            localStorage.setItem('agriq_reattempt_payload', JSON.stringify(reattemptPayload));
+            window.location.href = 'test.html?mode=reattempt';
+        }
+
         function filterCards(type, btn) {
             document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
             btn.classList.add('active');
@@ -422,7 +467,6 @@
                 alert("Missing dependencies. Ensure internet connectivity."); return;
             }
 
-            // NEW: Fetch data using the specific attempt ID helper
             const data = getResultData();
             if (!data || !data.details) return;
             const missedQs = data.details.filter(item => item.user !== item.actual);
