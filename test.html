@@ -311,12 +311,15 @@
         const folderKey = params.get('folder'); 
         const reviewIndexParam = params.get('reviewIndex');
         const isReviewMode = reviewIndexParam !== null;
+        const isReattemptMode = params.get('mode') === 'reattempt';
         
         const dbVersion = params.get('v');
         const isRandomMode = params.get('random') === 'true';
         
-        let activeSessionId = folderKey ? `${folderKey}_${moduleKey}` : moduleKey; 
-        if (dbVersion === '2') {
+        let activeSessionId = isReattemptMode
+            ? 'reattempt_missed'
+            : (folderKey ? `${folderKey}_${moduleKey}` : moduleKey);
+        if (!isReattemptMode && dbVersion === '2') {
             activeSessionId += '_v2';
         }
         
@@ -379,13 +382,22 @@
             }
         });
 
-        if (isRetake && !isReviewMode) {
+        if (isReattemptMode && !isReviewMode) {
+            const badge = document.getElementById('retake-badge');
+            badge.innerText = 'MISSED ONLY';
+            badge.style.display = 'inline-block';
+            badge.style.background = 'rgba(234, 179, 8, 0.15)';
+            badge.style.color = '#b45309';
+        } else if (isRetake && !isReviewMode) {
             document.getElementById('retake-badge').style.display = 'inline-block';
         }
 
         window.history.pushState({ page: 'test' }, null, window.location.href);
         window.addEventListener('popstate', function() {
-            if (!isSubmitting && !isReviewMode) {
+            if (isReviewMode || isReattemptMode) {
+                if (isReattemptMode && !isSubmitting) clearProgress();
+                window.location.replace('analysis.html');
+            } else if (!isSubmitting) {
                 saveProgress(); 
                 let returnUrl = 'folder_view.html';
                 if (folderKey) {
@@ -393,8 +405,6 @@
                     if (dbVersion === '2') returnUrl += `&v=2`;
                 }
                 window.location.replace(returnUrl);
-            } else if (isReviewMode) {
-                window.location.replace('analysis.html');
             }
         });
 
@@ -505,6 +515,34 @@
         }
 
         async function loadQuestions() {
+            // Handle Reattempt Missed Questions mode in complete isolation
+            if (isReattemptMode) {
+                try {
+                    const rawPayload = localStorage.getItem('agriq_reattempt_payload');
+                    const payload = rawPayload ? JSON.parse(rawPayload) : null;
+                    const missedList = payload ? toSafeArray(payload.questions) : [];
+
+                    if (missedList.length === 0) {
+                        return showModal("ERROR", "No missed questions found to reattempt.", "alert", () => window.location.href = 'analysis.html');
+                    }
+
+                    // Unique isolated session ID so it never collides with any real test ID
+                    activeSessionId = `reattempt_missed_${payload.createdAt || Date.now()}`;
+                    document.getElementById('assessment-type-label').innerText = "MISSED REATTEMPT";
+                    document.getElementById('assessment-type-label').style.color = "var(--warning)";
+                    totalSecondsRemaining = missedList.length * 60;
+
+                    setupQuestions(missedList);
+                    return;
+                } catch (e) {
+                    console.error("Reattempt Load Error:", e);
+                    return showModal("ERROR", "Failed to load missed questions.", "alert", () => window.location.href = 'analysis.html');
+                }
+            }
+
+            // Normal test start: clear any leftover reattempt payload so it never leaks
+            try { localStorage.removeItem('agriq_reattempt_payload'); } catch(e) {}
+
             if (!moduleKey) return window.location.href = 'courses.html';
 
             if (moduleKey === 'revision' || localStorage.getItem('isRevision') === 'true') {
@@ -600,7 +638,7 @@
                     return {
                         ...q,
                         displayQ: q.question || q.q,
-                        correct: q.answer || q.ans,
+                        correct: q.answer || q.ans || q.actual,
                         shuffledOpts: finalOptions
                     };
                 });
@@ -785,7 +823,9 @@
 
         function submitTest() { 
             let msg = "Do you want to end this session?";
-            if (isRetake) {
+            if (isReattemptMode) {
+                msg = "Finish your missed questions reattempt?";
+            } else if (isRetake) {
                 msg += "<br><br><span style='color:var(--text-dim); font-size:12px;'>You will earn full XP for this retake.</span>";
             }
             showModal("SUBMIT", msg, "confirm", processFinalResults); 
@@ -813,7 +853,7 @@
             });
 
             let earnedXP = correctCount;
-            const attemptId = 'attempt_' + Date.now();
+            const attemptId = (isReattemptMode ? 'reattempt_' : 'attempt_') + Date.now();
 
             const resultData = { 
                 uid: auth.currentUser.uid,
@@ -821,12 +861,25 @@
                 rawScore: correctCount, 
                 total: questions.length, 
                 accuracy: Math.round((correctCount / (questions.length || 1)) * 100),
-                module: moduleKey, 
+                module: isReattemptMode ? 'reattempt_missed' : moduleKey, 
                 session_id: activeSessionId, 
                 attempt_id: attemptId, 
                 timestamp: Date.now(),
-                isRetake: isRetake
+                isRetake: isRetake || isReattemptMode,
+                isReattempt: isReattemptMode
             };
+
+            // For Reattempt Missed mode: save locally for analysis.html without overwriting official test results
+            if (isReattemptMode) {
+                try {
+                    localStorage.removeItem('agriq_reattempt_payload');
+                    localStorage.setItem(`agriq_result_${attemptId}`, JSON.stringify({ ...resultData, details }));
+                    localStorage.setItem('current_analysis_attempt_id', attemptId);
+                    localStorage.setItem('agriq_last_result', JSON.stringify({ ...resultData, details }));
+                } catch(e) {}
+                window.location.replace('analysis.html');
+                return;
+            }
 
             try {
                 await db.ref('leaderboard').push(resultData);
