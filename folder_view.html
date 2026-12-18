@@ -126,6 +126,9 @@
 
         .play-btn.retake-btn { background: rgba(245, 158, 11, 0.1); color: var(--warning); border-color: transparent; }
         .module-card:hover .play-btn.retake-btn { background: var(--warning); color: white; }
+
+        .play-btn.missed-btn { background: rgba(239, 68, 68, 0.1); color: var(--danger); border-color: transparent; }
+        .module-card:hover .play-btn.missed-btn { background: var(--danger); color: white; }
         
         .play-btn.resume-btn { background: rgba(139, 92, 246, 0.1); color: var(--resume-color); border-color: transparent; }
         .module-card:hover .play-btn.resume-btn { background: var(--resume-color); color: white; }
@@ -236,15 +239,54 @@
             );
         };
 
+        // Always clear any leftover reattempt payload and pass mode=normal when starting a test directly
         window.startTest = function(subtopicKey, sourcePath, urlQueryAppend) {
-            window.location.href = `test.html?folder=${folderKey}&mod=${subtopicKey}&source=${sourcePath}&random=false${urlQueryAppend}`;
+            try { localStorage.removeItem('agriq_reattempt_payload'); } catch(e) {}
+            window.location.href = `test.html?folder=${folderKey}&mod=${subtopicKey}&source=${sourcePath}&random=false&mode=normal${urlQueryAppend}`;
         };
 
-        // NEW: Stores the specific attempt ID to pass to analysis.html safely
         window.openAnalysis = function(e, attemptId) {
             e.stopPropagation();
             localStorage.setItem('current_analysis_attempt_id', attemptId);
             window.location.href = 'analysis.html';
+        };
+
+        // Reattempt only missed/skipped questions from the latest attempt without touching the main test ID
+        window.reattemptMissedFromFolder = function(e, attemptId) {
+            e.stopPropagation();
+            try {
+                const raw = localStorage.getItem(`agriq_result_${attemptId}`);
+                const data = raw ? JSON.parse(raw) : null;
+                if (!data || !Array.isArray(data.details)) {
+                    return showToast("No missed questions data found.");
+                }
+
+                const missedQs = data.details.filter(item => item.user !== item.actual);
+                if (missedQs.length === 0) {
+                    return showToast("Perfect score! No missed questions.");
+                }
+
+                const reattemptPayload = {
+                    mode: 'reattempt',
+                    sourceTestId: data.session_id || data.module || null,
+                    sourceTitle: data.module || 'Missed Questions',
+                    createdAt: Date.now(),
+                    questions: missedQs.map(item => ({
+                        question: item.question,
+                        pairs: Array.isArray(item.pairs) ? item.pairs : [],
+                        options: Array.isArray(item.options) ? item.options : [],
+                        answer: item.actual,
+                        actual: item.actual,
+                        originalUserAnswer: item.user
+                    }))
+                };
+
+                localStorage.setItem('agriq_reattempt_payload', JSON.stringify(reattemptPayload));
+                window.location.href = 'test.html?mode=reattempt';
+            } catch (err) {
+                console.error("Reattempt launch error:", err);
+                showToast("Could not launch missed questions.");
+            }
         };
 
         window.addEventListener('load', () => {
@@ -400,22 +442,40 @@
                 if (testState === 'completed') {
                     badgesHtml += `<div class="stat-badge score-badge"><i data-lucide="check-circle-2" size="12"></i> Score: ${scoreText}</div>`;
                     
-                    // CHECK FOR UNIQUE ATTEMPT ID instead of generic session
                     const latestAttemptId = localStorage.getItem(`latest_attempt_${targetSessionId}`);
                     
                     let analyzeButtonHtml = '';
+                    let missedButtonHtml = '';
                     if (latestAttemptId) {
                         analyzeButtonHtml = `
                             <div class="play-btn analyze-btn" title="Analyze Test" onclick="openAnalysis(event, '${latestAttemptId}')">
                                 <i data-lucide="bar-chart-2" size="20"></i>
                             </div>
                         `;
+
+                        // Show Reattempt Missed button if the latest attempt has wrong/skipped questions
+                        try {
+                            const attemptRaw = localStorage.getItem(`agriq_result_${latestAttemptId}`);
+                            const attemptData = attemptRaw ? JSON.parse(attemptRaw) : null;
+                            const missedCount = (attemptData && Array.isArray(attemptData.details))
+                                ? attemptData.details.filter(item => item.user !== item.actual).length
+                                : 0;
+
+                            if (missedCount > 0) {
+                                missedButtonHtml = `
+                                    <div class="play-btn missed-btn" title="Reattempt ${missedCount} Missed Questions" onclick="reattemptMissedFromFolder(event, '${latestAttemptId}')">
+                                        <i data-lucide="target" size="20"></i>
+                                    </div>
+                                `;
+                            }
+                        } catch(e) {}
                     }
 
                     buttonHtml = `
                         <div style="display: flex; gap: 8px;">
                             ${analyzeButtonHtml}
-                            <div class="play-btn retake-btn" title="Retake Test" onclick="event.stopPropagation(); startTest('${subtopicKey}', '${sourcePath}', '&retake=true')">
+                            ${missedButtonHtml}
+                            <div class="play-btn retake-btn" title="Retake Full Test" onclick="event.stopPropagation(); startTest('${subtopicKey}', '${sourcePath}', '&retake=true')">
                                 <i data-lucide="rotate-ccw" size="20"></i>
                             </div>
                         </div>
