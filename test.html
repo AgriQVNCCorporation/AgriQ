@@ -138,29 +138,77 @@
         #q-display {
             font-size: 17px; 
             font-weight: 700; 
-            line-height: 1.6; 
+            line-height: 1.65; 
             color: var(--text-main);
-            white-space: pre-wrap;
+            white-space: normal;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .q-text {
+            line-height: 1.65;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .match-table-wrap + .q-text {
+            margin-top: 14px;
+        }
+
+        .match-table-wrap {
+            width: 100%;
+            margin-top: 14px;
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            -webkit-overflow-scrolling: touch;
         }
 
         .match-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-top: 15px;
-            background: #f8fafc;
-            padding: 16px;
-            border-radius: 12px;
-            border: 1px dashed #cbd5e1;
-            font-size: 14px;
+            grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+            width: 100%;
+            font-size: 13.5px;
             font-weight: 600;
+            line-height: 1.45;
             color: var(--text-main);
+            white-space: normal;
         }
-        
-        .match-col {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
+
+        .match-grid.multi-col {
+            grid-template-columns: repeat(var(--cols, 3), minmax(120px, 1fr));
+        }
+
+        .match-cell {
+            display: block;
+            padding: 11px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .match-cell.last-col {
+            border-right: none;
+        }
+
+        .match-cell.last-row {
+            border-bottom: none;
+        }
+
+        .match-cell.alt-row {
+            background: #ffffff;
+        }
+
+        .match-cell.match-header {
+            background: #e0f2fe;
+            color: var(--text-main);
+            font-weight: 800;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1.5px solid #bae6fd;
         }
 
         .retake-badge {
@@ -178,9 +226,20 @@
         .opt-box { 
             background: #fff; border: 1.5px solid var(--border); padding: 18px; 
             border-radius: 20px; margin-bottom: 12px; font-weight: 700; cursor: pointer; color: var(--text-main);
-            transition: all 0.15s ease; font-size: 14px; line-height: 1.4;
+            transition: all 0.15s ease; font-size: 14px; line-height: 1.5;
             user-select: none;
             touch-action: manipulation;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            overflow-wrap: break-word;
+        }
+        .opt-text {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: break-word;
+            word-break: break-word;
         }
         .opt-box:active {
             transform: scale(0.98);
@@ -350,6 +409,216 @@
             return Object.values(val);
         }
 
+        // ---- Rich Text, Line-Break & Column Grid Helpers ----
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeLineBreaks(str) {
+            return String(str ?? '')
+                .replace(/\r\n|\r/g, '\n')
+                .replace(/\\r\\n|\\r|\\n/g, '\n')
+                .replace(/<br\s*\/?>/gi, '\n')
+                // Convert literal "/n" line breaks without breaking words like "yes/no" or "day/night"
+                .replace(/([^\S\n]*\/n[^\S\n]*)(?=[\s(\[0-9A-Z/]|$)/g, '\n')
+                .replace(/([\s.:;,!?)\]"'])[^\S\n]*\/n[^\S\n]*/g, '$1\n')
+                // Trim stray horizontal spaces immediately around line breaks
+                .replace(/[^\S\n]*\n[^\S\n]*/g, '\n');
+        }
+
+        function formatText(str) {
+            return escapeHTML(normalizeLineBreaks(str))
+                .replace(/&lt;(\/?(?:b|strong|i|em|u|sub|sup))&gt;/gi, '<$1>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function isDividerLine(cells) {
+            return cells.length >= 2 && cells.every(c => /^:?-{2,}:?$/.test(c.trim()));
+        }
+
+        function splitPipeRow(line) {
+            if (!line.includes('|')) return null;
+            let trimmed = line.trim();
+            if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+            if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+            const parts = trimmed.split('|').map(s => s.trim());
+            return parts.length >= 2 ? parts : null;
+        }
+
+        function buildGridHTML(headers, rows) {
+            const safeHeaders = toSafeArray(headers);
+            const safeRows = toSafeArray(rows).map(row => {
+                if (Array.isArray(row)) return row;
+                if (row && typeof row === 'object') {
+                    if ('left' in row || 'right' in row) {
+                        return [row.left ?? '', row.right ?? ''];
+                    }
+                    return Object.values(row);
+                }
+                return [row ?? ''];
+            }).filter(r => r.length > 0);
+
+            if (safeRows.length === 0 && safeHeaders.length === 0) return '';
+
+            const colCount = Math.max(
+                safeHeaders.length,
+                ...safeRows.map(r => r.length),
+                2
+            );
+            const multiClass = colCount > 2 ? ' multi-col' : '';
+            let html = `<div class="match-table-wrap"><div class="match-grid${multiClass}" style="--cols:${colCount};">`;
+
+            if (safeHeaders.length > 0) {
+                for (let c = 0; c < colCount; c++) {
+                    const isLastCol = c === colCount - 1;
+                    const isLastRow = safeRows.length === 0;
+                    const cellClass = `match-cell match-header${isLastCol ? ' last-col' : ''}${isLastRow ? ' last-row' : ''}`;
+                    html += `<div class="${cellClass}">${formatText(safeHeaders[c] ?? '')}</div>`;
+                }
+            }
+
+            safeRows.forEach((row, rIdx) => {
+                const isLastRow = rIdx === safeRows.length - 1;
+                const isAlt = rIdx % 2 === 1;
+                for (let c = 0; c < colCount; c++) {
+                    const isLastCol = c === colCount - 1;
+                    const cellClass = `match-cell${isAlt ? ' alt-row' : ''}${isLastCol ? ' last-col' : ''}${isLastRow ? ' last-row' : ''}`;
+                    html += `<div class="${cellClass}">${formatText(row[c] ?? '')}</div>`;
+                }
+            });
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        function extractStructuredGrid(qData) {
+            if (!qData || typeof qData !== 'object') return null;
+
+            const explicitHeaders = toSafeArray(
+                qData.headers || qData.pairHeaders || qData.matchHeaders ||
+                (qData.table && qData.table.headers) ||
+                (qData.columns && !Array.isArray(qData.columns) && qData.columns.headers)
+            );
+
+            // Format 1: q.table = { headers, rows }
+            if (qData.table && toSafeArray(qData.table.rows).length > 0) {
+                return { headers: explicitHeaders, rows: toSafeArray(qData.table.rows) };
+            }
+
+            // Format 2: q.columns = { headers, rows } | [{ title, items }] | array of rows
+            if (qData.columns) {
+                if (!Array.isArray(qData.columns) && toSafeArray(qData.columns.rows).length > 0) {
+                    return { headers: explicitHeaders, rows: toSafeArray(qData.columns.rows) };
+                }
+                const colArr = toSafeArray(qData.columns);
+                if (colArr.length > 0) {
+                    const isColumnDefs = colArr.every(c => c && typeof c === 'object' && Array.isArray(c.items || c.values));
+                    if (isColumnDefs) {
+                        const headers = colArr.map(c => c.title || c.header || c.name || '');
+                        const hasHeaders = headers.some(h => h !== '');
+                        const maxLen = Math.max(...colArr.map(c => toSafeArray(c.items || c.values).length));
+                        const rows = [];
+                        for (let i = 0; i < maxLen; i++) {
+                            rows.push(colArr.map(c => toSafeArray(c.items || c.values)[i] ?? ''));
+                        }
+                        return { headers: hasHeaders ? headers : explicitHeaders, rows };
+                    }
+                    return { headers: explicitHeaders, rows: colArr };
+                }
+            }
+
+            // Format 3: q.pairs (original AgriQ Pro format + multi-key objects / array rows)
+            const pairs = toSafeArray(qData.pairs);
+            if (pairs.length > 0) {
+                return { headers: explicitHeaders, rows: pairs };
+            }
+
+            // Format 4: q.rows
+            const rows = toSafeArray(qData.rows);
+            if (rows.length > 0) {
+                return { headers: explicitHeaders, rows };
+            }
+
+            return null;
+        }
+
+        function renderTextWithInlineTables(rawText) {
+            const normalized = normalizeLineBreaks(rawText);
+            const lines = normalized.split('\n');
+            let html = '';
+            let textBuffer = [];
+            let i = 0;
+
+            const flushText = () => {
+                if (textBuffer.length === 0) return;
+                html += `<div class="q-text">${formatText(textBuffer.join('\n'))}</div>`;
+                textBuffer = [];
+            };
+
+            while (i < lines.length) {
+                const parsed = splitPipeRow(lines[i]);
+                if (parsed) {
+                    const block = [parsed];
+                    let j = i + 1;
+                    while (j < lines.length) {
+                        const nextParsed = splitPipeRow(lines[j]);
+                        if (nextParsed && nextParsed.length === parsed.length) {
+                            block.push(nextParsed);
+                            j++;
+                        } else {
+                            break;
+                        }
+                    }
+
+                    if (block.length >= 2) {
+                        flushText();
+                        let headers = [];
+                        let rows = block;
+                        if (block.length >= 3 && isDividerLine(block[1])) {
+                            headers = block[0];
+                            rows = block.slice(2);
+                        } else if (block.length === 2 && isDividerLine(block[1])) {
+                            headers = block[0];
+                            rows = [];
+                        }
+                        html += buildGridHTML(headers, rows);
+                        i = j;
+                        continue;
+                    }
+                }
+                textBuffer.push(lines[i]);
+                i++;
+            }
+            flushText();
+            return html;
+        }
+
+        function buildQuestionHTML(qData, prefixHTML) {
+            const rawText = qData.displayQ ?? qData.question ?? qData.q ?? '';
+            let html = renderTextWithInlineTables(rawText);
+
+            if (prefixHTML) {
+                if (html.startsWith('<div class="q-text">')) {
+                    html = `<div class="q-text">${prefixHTML}${html.slice('<div class="q-text">'.length)}`;
+                } else {
+                    html = `<div class="q-text">${prefixHTML}</div>${html}`;
+                }
+            }
+
+            const structuredGrid = extractStructuredGrid(qData);
+            if (structuredGrid) {
+                html += buildGridHTML(structuredGrid.headers, structuredGrid.rows);
+            }
+
+            return html;
+        }
+        // -----------------------------------------------------
+
         function saveProgress() {
             if (isReviewMode || isSubmitting) return;
             try {
@@ -459,22 +728,7 @@
             document.getElementById('user-display-name').innerText = `Q${index + 1} OVERVIEW`;
 
             document.getElementById('q-number').innerHTML = `QUESTION <span style="color:var(--text-main);">${index + 1}</span>`;
-            
-            let qHTML = qData.question;
-            const pairs = toSafeArray(qData.pairs);
-            if (pairs.length > 0) {
-                let leftCol = '', rightCol = '';
-                pairs.forEach(pair => {
-                    leftCol += `<div>${pair.left}</div>`;
-                    rightCol += `<div>${pair.right}</div>`;
-                });
-                qHTML += `
-                <div class="match-grid">
-                    <div class="match-col">${leftCol}</div>
-                    <div class="match-col">${rightCol}</div>
-                </div>`;
-            }
-            document.getElementById('q-display').innerHTML = qHTML;
+            document.getElementById('q-display').innerHTML = buildQuestionHTML(qData, '');
 
             const optBox = document.getElementById('opts-display');
             optBox.innerHTML = '';
@@ -486,18 +740,22 @@
                     const div = document.createElement('div');
                     div.className = 'opt-box';
                     div.style.cursor = 'default';
-                    div.innerText = opt;
+
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'opt-text';
+                    textSpan.innerHTML = formatText(opt);
+                    div.appendChild(textSpan);
                     
                     if (opt === qData.actual) {
                         div.style.borderColor = 'var(--success)';
                         div.style.background = 'var(--success-glow)';
                         div.style.color = 'var(--success)';
-                        div.innerHTML += ' <i data-lucide="check-circle" size="18" style="float:right;"></i>';
+                        div.insertAdjacentHTML('beforeend', '<i data-lucide="check-circle" size="18" style="flex-shrink:0;"></i>');
                     } else if (opt === qData.user && qData.user !== qData.actual) {
                         div.style.borderColor = 'var(--danger)';
                         div.style.background = 'rgba(239, 68, 68, 0.05)';
                         div.style.color = 'var(--danger)';
-                        div.innerHTML += ' <i data-lucide="x-circle" size="18" style="float:right;"></i>';
+                        div.insertAdjacentHTML('beforeend', '<i data-lucide="x-circle" size="18" style="flex-shrink:0;"></i>');
                     }
                     optBox.appendChild(div);
                 });
@@ -749,23 +1007,8 @@
                 examBadge.style.display = 'none';
             }
 
-            let qHTML = `<span style="color: var(--primary); font-weight: 800;">Q.${currentIdx + 1}</span> ${q.displayQ}`;
-            
-            const pairs = toSafeArray(q.pairs);
-            if (pairs.length > 0) {
-                let leftCol = '', rightCol = '';
-                pairs.forEach(pair => {
-                    leftCol += `<div>${pair.left}</div>`;
-                    rightCol += `<div>${pair.right}</div>`;
-                });
-                qHTML += `
-                <div class="match-grid">
-                    <div class="match-col">${leftCol}</div>
-                    <div class="match-col">${rightCol}</div>
-                </div>`;
-            }
-            
-            document.getElementById('q-display').innerHTML = qHTML;
+            const prefixHTML = `<span style="color: var(--primary); font-weight: 800;">Q.${currentIdx + 1}</span> `;
+            document.getElementById('q-display').innerHTML = buildQuestionHTML(q, prefixHTML);
             updatePillsState();
             updateMarkButtonUI();
 
@@ -777,7 +1020,7 @@
             opts.forEach(opt => {
                 const div = document.createElement('div');
                 div.className = `opt-box ${userChoices[currentIdx] === opt ? 'selected' : ''}`;
-                div.innerText = opt;
+                div.innerHTML = `<span class="opt-text">${formatText(opt)}</span>`;
                 div.addEventListener('click', (e) => {
                     e.stopPropagation();
                     handleOptionClick(opt, div);
@@ -817,112 +1060,4 @@
                 saveProgress();
                 renderQuestion(); 
                 scrollToActivePill();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        }
-
-        function submitTest() { 
-            let msg = "Do you want to end this session?";
-            if (isReattemptMode) {
-                msg = "Finish your missed questions reattempt?";
-            } else if (isRetake) {
-                msg += "<br><br><span style='color:var(--text-dim); font-size:12px;'>You will earn full XP for this retake.</span>";
-            }
-            showModal("SUBMIT", msg, "confirm", processFinalResults); 
-        }
-
-        async function processFinalResults() {
-            if (isSubmitting) return;
-            isSubmitting = true;
-            clearInterval(timer);
-            clearProgress(); 
-
-            let correctCount = 0;
-            const details = questions.map((q, i) => {
-                const userAns = (userChoices[i] === null || userChoices[i] === undefined) ? "SKIPPED" : userChoices[i];
-                const isCorrect = userAns === q.correct;
-                if(isCorrect) correctCount++;
                 
-                return { 
-                    question: q.displayQ, 
-                    pairs: toSafeArray(q.pairs),
-                    user: userAns, 
-                    actual: q.correct,
-                    options: toSafeArray(q.shuffledOpts) 
-                };
-            });
-
-            let earnedXP = correctCount;
-            const attemptId = (isReattemptMode ? 'reattempt_' : 'attempt_') + Date.now();
-
-            const resultData = { 
-                uid: auth.currentUser.uid,
-                score: earnedXP, 
-                rawScore: correctCount, 
-                total: questions.length, 
-                accuracy: Math.round((correctCount / (questions.length || 1)) * 100),
-                module: isReattemptMode ? 'reattempt_missed' : moduleKey, 
-                session_id: activeSessionId, 
-                attempt_id: attemptId, 
-                timestamp: Date.now(),
-                isRetake: isRetake || isReattemptMode,
-                isReattempt: isReattemptMode
-            };
-
-            // For Reattempt Missed mode: save locally for analysis.html without overwriting official test results
-            if (isReattemptMode) {
-                try {
-                    localStorage.removeItem('agriq_reattempt_payload');
-                    localStorage.setItem(`agriq_result_${attemptId}`, JSON.stringify({ ...resultData, details }));
-                    localStorage.setItem('current_analysis_attempt_id', attemptId);
-                    localStorage.setItem('agriq_last_result', JSON.stringify({ ...resultData, details }));
-                } catch(e) {}
-                window.location.replace('analysis.html');
-                return;
-            }
-
-            try {
-                await db.ref('leaderboard').push(resultData);
-                const userRef = db.ref(`students/${auth.currentUser.uid}`);
-                const snap = await userRef.once('value');
-                const d = snap.val() || {};
-                
-                const newTests = (d.testsTaken || 0) + 1;
-                await userRef.update({
-                    totalScore: (d.totalScore || 0) + earnedXP,
-                    testsTaken: newTests,
-                    avgAccuracy: Math.round(((d.avgAccuracy || 0) * (newTests - 1) + resultData.accuracy) / newTests)
-                });
-
-                await userRef.child(`results/${activeSessionId}`).set({
-                    score: earnedXP,
-                    timestamp: Date.now()
-                });
-
-                try {
-                    localStorage.setItem(`latest_attempt_${activeSessionId}`, attemptId);
-                    localStorage.setItem(`agriq_result_${attemptId}`, JSON.stringify({ ...resultData, details }));
-                    localStorage.setItem('current_analysis_attempt_id', attemptId);
-                    localStorage.setItem('agriq_last_result', JSON.stringify({ ...resultData, details }));
-                } catch(e) {}
-                
-                window.location.replace('analysis.html');
-            } catch (e) {
-                window.location.replace('analysis.html');
-            }
-        }
-
-        function showModal(title, text, type, onConfirm) {
-            const m = document.getElementById('custom-modal');
-            document.getElementById('modal-title').innerText = title;
-            document.getElementById('modal-text').innerHTML = text;
-            m.style.display = 'flex';
-            document.getElementById('modal-confirm-btn').onclick = () => { m.style.display='none'; if(onConfirm) onConfirm(); };
-            document.getElementById('modal-cancel-btn').onclick = () => m.style.display='none';
-            if (type === 'alert') document.getElementById('modal-cancel-btn').classList.add('hidden');
-        }
-
-        safeIcons();
-    </script>
-</body>
-</html>
