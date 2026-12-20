@@ -65,23 +65,46 @@
         }
 
         header {
-            padding: calc(env(safe-area-inset-top) + 15px) 24px 15px; 
+            padding: calc(env(safe-area-inset-top) + 15px) 18px 15px; 
             background: var(--glass); 
             backdrop-filter: blur(20px);
             display: flex; justify-content: space-between; align-items: center; 
             border-bottom: 1px solid var(--border); 
             position: sticky; top: 0; z-index: 1000;
+            gap: 8px;
+        }
+
+        .header-icon-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            transition: transform 0.12s ease, opacity 0.15s ease, color 0.15s ease;
+            touch-action: manipulation;
+        }
+        .header-icon-btn:active {
+            transform: scale(0.88);
+        }
+        .header-icon-btn.muted {
+            color: var(--text-dim);
+            opacity: 0.65;
         }
 
         .timer-badge { 
-            background: #fff; color: var(--primary); padding: 8px 16px; 
+            background: #fff; color: var(--primary); padding: 8px 14px; 
             border-radius: 12px; border: 1.5px solid var(--border); 
-            font-family: 'JetBrains Mono'; font-weight: 800; font-size: 14px;
+            font-family: 'JetBrains Mono'; font-weight: 800; font-size: 13px;
         }
 
         .profile-container { 
-            width: 42px; height: 42px; background: var(--primary); border-radius: 12px; 
+            width: 40px; height: 40px; background: var(--primary); border-radius: 12px; 
             display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; 
+            flex-shrink: 0;
         }
 
         main { 
@@ -103,7 +126,9 @@
             min-width: 42px; height: 42px; border-radius: 12px; background: #fff; border: 1.5px solid var(--border);
             display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--text-dim); flex-shrink: 0;
             cursor: pointer; transition: 0.2s; font-size: 14px; user-select: none;
+            touch-action: manipulation;
         }
+        .q-pill:active { transform: scale(0.92); }
         
         .q-pill.done { background: var(--success); border-color: var(--success); color: #fff; }
         .q-pill.marked { background: var(--warning); border-color: var(--warning); color: #fff; }
@@ -263,13 +288,15 @@
         .btn-primary { 
             flex: 1.5; padding: 16px; border-radius: 18px; border: none; background: var(--primary); 
             color: #fff; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; 
-            gap: 8px; transition: 0.2s; touch-action: manipulation;
+            gap: 8px; transition: 0.15s; touch-action: manipulation;
         }
+        .btn-primary:active { transform: scale(0.97); }
         .btn-sec { 
             flex: 1; padding: 16px; border-radius: 18px; background: #fff; color: var(--text-main); 
             border: 1.5px solid var(--border); font-weight: 800; cursor: pointer; display: flex; 
-            align-items: center; justify-content: center; gap: 8px; transition: 0.2s; touch-action: manipulation;
+            align-items: center; justify-content: center; gap: 8px; transition: 0.15s; touch-action: manipulation;
         }
+        .btn-sec:active { transform: scale(0.97); }
 
         #custom-modal { 
             position: fixed; inset: 0; background: rgba(0, 45, 77, 0.3); display: none; 
@@ -305,17 +332,20 @@
     </div>
 
     <header>
-        <div style="display:flex; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
             <div class="profile-container" id="user-initial">U</div>
-            <div>
-                <div id="assessment-type-label" style="font-weight: 900; font-size: 9px; letter-spacing: 1px; color: var(--primary);">LIVE ASSESSMENT</div>
-                <span id="user-display-name" style="font-weight:800; font-size:14px; color:var(--text-main);">STUDENT</span>
+            <div style="min-width:0;">
+                <div id="assessment-type-label" style="font-weight: 900; font-size: 9px; letter-spacing: 1px; color: var(--primary); white-space:nowrap;">LIVE ASSESSMENT</div>
+                <span id="user-display-name" style="font-weight:800; font-size:13px; color:var(--text-main); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">STUDENT</span>
             </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink:0;">
             <div id="q-timer" class="timer-badge">00:00</div>
-            <button id="pause-btn" onclick="togglePause()" style="background:none; border:none; color:var(--primary); cursor:pointer; padding:5px; display:flex;">
-                <i data-lucide="pause-circle" size="24"></i>
+            <button id="sound-btn" class="header-icon-btn" onclick="toggleSound()" title="Toggle sound" aria-label="Toggle sound">
+                <i data-lucide="volume-2" size="21"></i>
+            </button>
+            <button id="pause-btn" class="header-icon-btn" onclick="togglePause()" title="Pause test" aria-label="Pause test">
+                <i data-lucide="pause-circle" size="23"></i>
             </button>
         </div>
     </header>
@@ -387,6 +417,123 @@
         
         let isSubmitting = false;
         let isPaused = false;
+
+        // ---- Single Uniform Navigation-Click Sound Engine (Web Audio API) ----
+        const SoundFX = (() => {
+            const STORAGE_KEY = 'agriq_sound_enabled';
+            let ctx = null;
+            let master = null;
+            let enabled = true;
+
+            try {
+                enabled = localStorage.getItem(STORAGE_KEY) !== 'false';
+            } catch(e) {}
+
+            function ensureCtx() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return null;
+                    if (!ctx) {
+                        ctx = new AudioCtx();
+                        master = ctx.createGain();
+                        master.gain.value = 0.85;
+                        master.connect(ctx.destination);
+                    }
+                    return ctx;
+                } catch(e) {
+                    return null;
+                }
+            }
+
+            function unlock() {
+                const c = ensureCtx();
+                if (c && c.state === 'suspended') {
+                    c.resume().catch(() => {});
+                }
+            }
+
+            // Light tactile navigation click used across all buttons
+            function playNavTick(c) {
+                const t0 = c.currentTime;
+                const tPeak = t0 + 0.005;
+                const duration = 0.048;
+                const tEnd = t0 + duration;
+
+                const osc = c.createOscillator();
+                const gain = c.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(720, t0);
+                osc.frequency.exponentialRampToValueAtTime(480, tEnd);
+
+                gain.gain.setValueAtTime(0.0001, t0);
+                gain.gain.linearRampToValueAtTime(0.075, tPeak);
+                gain.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+
+                osc.connect(gain);
+                gain.connect(master);
+
+                osc.start(t0);
+                osc.stop(tEnd + 0.02);
+            }
+
+            function play() {
+                if (!enabled) return;
+                const c = ensureCtx();
+                if (!c) return;
+                try {
+                    if (c.state === 'suspended') {
+                        c.resume().then(() => playNavTick(c)).catch(() => {});
+                    } else {
+                        playNavTick(c);
+                    }
+                } catch(e) {}
+            }
+
+            function toggle() {
+                enabled = !enabled;
+                try { localStorage.setItem(STORAGE_KEY, String(enabled)); } catch(e) {}
+                updateSoundButtonUI();
+                if (enabled) play();
+            }
+
+            return { play, unlock, toggle, isEnabled: () => enabled };
+        })();
+
+        // Wake up Web Audio cleanly on first touch/click
+        ['pointerdown', 'touchstart'].forEach(evt => {
+            document.addEventListener(evt, () => SoundFX.unlock(), { once: true, passive: true });
+        });
+
+        // Capture-phase listener so every button, link, option, and pill plays the same nav click
+        // (works even when a handler like .opt-box calls e.stopPropagation())
+        document.addEventListener('click', (e) => {
+            const el = e.target instanceof Element ? e.target : e.target.parentElement;
+            const target = el ? el.closest('button, a, .opt-box, .q-pill') : null;
+            if (!target || target.disabled || target.hasAttribute('disabled') || target.getAttribute('aria-disabled') === 'true') return;
+            // Handled inside toggleSound() so muting stays silent and unmuting plays once
+            if (target.id === 'sound-btn') return;
+            // Non-interactive option cards in Review Mode stay silent
+            if (isReviewMode && target.classList.contains('opt-box')) return;
+            SoundFX.play();
+        }, true);
+
+        function updateSoundButtonUI() {
+            const btn = document.getElementById('sound-btn');
+            if (!btn) return;
+            const on = SoundFX.isEnabled();
+            btn.classList.toggle('muted', !on);
+            btn.setAttribute('aria-pressed', String(on));
+            btn.innerHTML = on
+                ? '<i data-lucide="volume-2" size="21"></i>'
+                : '<i data-lucide="volume-x" size="21"></i>';
+            safeIcons();
+        }
+
+        function toggleSound() {
+            SoundFX.toggle();
+        }
+        // ------------------------------------------------------------------
 
         function safeIcons() {
             if (typeof lucide !== 'undefined' && lucide.createIcons) {
@@ -643,7 +790,7 @@
             } catch(e) {}
         }
 
-        // Visibility pause handling (only on genuine background change, ignoring random touch blurs)
+        // Visibility pause handling (silent so switching apps never triggers a click sound)
         document.addEventListener("visibilitychange", () => {
             if (document.hidden && !isSubmitting && !isPaused && !isReviewMode) {
                 togglePause();
@@ -766,7 +913,9 @@
             backBtn.style.marginTop = '25px';
             backBtn.style.width = '100%';
             backBtn.innerHTML = '<i data-lucide="arrow-left" size="18"></i> BACK TO ANALYSIS';
-            backBtn.onclick = () => window.location.href = 'analysis.html';
+            backBtn.onclick = () => {
+                setTimeout(() => { window.location.href = 'analysis.html'; }, 120);
+            };
             document.getElementById('main-content').appendChild(backBtn);
             
             safeIcons();
@@ -917,7 +1066,7 @@
                 p.className = 'q-pill';
                 p.id = `mark-${i}`;
                 p.innerText = i + 1;
-                p.onclick = () => { 
+                p.onclick = () => {
                     currentIdx = i; 
                     renderQuestion(); 
                     scrollToActivePill();
@@ -1060,4 +1209,128 @@
                 saveProgress();
                 renderQuestion(); 
                 scrollToActivePill();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function submitTest() { 
+            let msg = "Do you want to end this session?";
+            if (isReattemptMode) {
+                msg = "Finish your missed questions reattempt?";
+            } else if (isRetake) {
+                msg += "<br><br><span style='color:var(--text-dim); font-size:12px;'>You will earn full XP for this retake.</span>";
+            }
+            showModal("SUBMIT", msg, "confirm", processFinalResults); 
+        }
+
+        async function processFinalResults() {
+            if (isSubmitting) return;
+            isSubmitting = true;
+            clearInterval(timer);
+            clearProgress(); 
+
+            let correctCount = 0;
+            const details = questions.map((q, i) => {
+                const userAns = (userChoices[i] === null || userChoices[i] === undefined) ? "SKIPPED" : userChoices[i];
+                const isCorrect = userAns === q.correct;
+                if(isCorrect) correctCount++;
+
+                const gridData = extractStructuredGrid(q);
+                return { 
+                    question: q.displayQ, 
+                    pairs: toSafeArray(q.pairs),
+                    headers: gridData ? gridData.headers : [],
+                    table: q.table || null,
+                    columns: q.columns || null,
+                    rows: toSafeArray(q.rows),
+                    user: userAns, 
+                    actual: q.correct,
+                    options: toSafeArray(q.shuffledOpts) 
+                };
+            });
+
+            let earnedXP = correctCount;
+            const attemptId = (isReattemptMode ? 'reattempt_' : 'attempt_') + Date.now();
+
+            const resultData = { 
+                uid: auth.currentUser.uid,
+                score: earnedXP, 
+                rawScore: correctCount, 
+                total: questions.length, 
+                accuracy: Math.round((correctCount / (questions.length || 1)) * 100),
+                module: isReattemptMode ? 'reattempt_missed' : moduleKey, 
+                session_id: activeSessionId, 
+                attempt_id: attemptId, 
+                timestamp: Date.now(),
+                isRetake: isRetake || isReattemptMode,
+                isReattempt: isReattemptMode
+            };
+
+            // For Reattempt Missed mode: save locally for analysis.html without overwriting official test results
+            if (isReattemptMode) {
+                try {
+                    localStorage.removeItem('agriq_reattempt_payload');
+                    localStorage.setItem(`agriq_result_${attemptId}`, JSON.stringify({ ...resultData, details }));
+                    localStorage.setItem('current_analysis_attempt_id', attemptId);
+                    localStorage.setItem('agriq_last_result', JSON.stringify({ ...resultData, details }));
+                } catch(e) {}
+                setTimeout(() => window.location.replace('analysis.html'), 120);
+                return;
+            }
+
+            try {
+                await db.ref('leaderboard').push(resultData);
+                const userRef = db.ref(`students/${auth.currentUser.uid}`);
+                const snap = await userRef.once('value');
+                const d = snap.val() || {};
                 
+                const newTests = (d.testsTaken || 0) + 1;
+                await userRef.update({
+                    totalScore: (d.totalScore || 0) + earnedXP,
+                    testsTaken: newTests,
+                    avgAccuracy: Math.round(((d.avgAccuracy || 0) * (newTests - 1) + resultData.accuracy) / newTests)
+                });
+
+                await userRef.child(`results/${activeSessionId}`).set({
+                    score: earnedXP,
+                    timestamp: Date.now()
+                });
+
+                try {
+                    localStorage.setItem(`latest_attempt_${activeSessionId}`, attemptId);
+                    localStorage.setItem(`agriq_result_${attemptId}`, JSON.stringify({ ...resultData, details }));
+                    localStorage.setItem('current_analysis_attempt_id', attemptId);
+                    localStorage.setItem('agriq_last_result', JSON.stringify({ ...resultData, details }));
+                } catch(e) {}
+                
+                window.location.replace('analysis.html');
+            } catch (e) {
+                window.location.replace('analysis.html');
+            }
+        }
+
+        function showModal(title, text, type, onConfirm) {
+            const m = document.getElementById('custom-modal');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerHTML = text;
+            m.style.display = 'flex';
+            document.getElementById('modal-confirm-btn').onclick = () => {
+                m.style.display = 'none';
+                if (onConfirm) onConfirm();
+            };
+            cancelBtn.onclick = () => {
+                m.style.display = 'none';
+            };
+            if (type === 'alert') {
+                cancelBtn.classList.add('hidden');
+            } else {
+                cancelBtn.classList.remove('hidden');
+            }
+        }
+
+        updateSoundButtonUI();
+        safeIcons();
+    </script>
+</body>
+</html>
